@@ -60,7 +60,6 @@ export const projects = [
     description:
       '圍繞古街空間重構與情感記憶回溯，通過人流組織、場景重構和節點設計，將街巷的歷史脈絡與日常生活經驗重新編織成具有識別度的公共體驗。',
     tags: ['文化街區', '老街更新', '空間敘事'],
-    image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85',
     accent: 'moss',
     detail: {
       overview: '以安海古街的時間層疊與地方情感為線索，重新整理街巷、節點與日常活動之間的關係，讓歷史空間回到可被使用的生活場景。',
@@ -77,7 +76,6 @@ export const projects = [
     description:
       '從地域記憶和生活場景出發，借助空間層次、步行體驗和公共功能整合，提升老城區的可讀性、連續性和參與性。',
     tags: ['社區更新', '歷史街區', '公共空間'],
-    image: 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=85',
     accent: 'coral',
     detail: {
       overview: '以赤坎鎮深堤村的地域記憶與生活場景為起點，建立連續的步行體驗和更具參與感的公共空間。',
@@ -94,7 +92,6 @@ export const projects = [
     description:
       '考察遊客停留、活動節奏和情緒體驗，建立以空間感受和步行邏輯為核心的景觀設計策略，讓場地在功能與情感上形成自然銜接。',
     tags: ['景觀公園', '行為研究', '體驗設計'],
-    image: 'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1200&q=85',
     accent: 'gold',
     detail: {
       overview: '從人群心理與活動節奏出發，將停留、穿行、觀看與交流轉化為一套具有情緒層次的景觀空間。',
@@ -111,7 +108,6 @@ export const projects = [
     description:
       '設計以放慢節奏、增強社交連接與自然感知為核心，結合水景、步道和聚集空間，營造日常使用中的舒適公共環境。',
     tags: ['公共空間', '休憩設計', '體驗規劃'],
-    image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85',
     accent: 'blue',
     detail: {
       overview: '以水景、步道與聚集空間組成慢行的休憩場景，回應城市日常中對自然感、社交與片刻停留的需求。',
@@ -120,12 +116,6 @@ export const projects = [
       note: '城市休憩空間｜水景與生活體驗設計',
     },
   },
-]
-
-export const experience = [
-  { period: '2022 — 2024', company: '畢業設計與項目實踐', role: '空間設計師 / 景觀設計師' },
-  { period: '2021 — 2022', company: '校園競賽與社團項目', role: '概念設計 / 方案表達' },
-  { period: '2019 — 2021', company: '手繪與視覺輸出', role: '平面表達 / 方案展示' },
 ]
 
 export const thinkingSteps = [
