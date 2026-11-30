@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import '@google/model-viewer'
 import { capabilities, highlights, notes, profile, projects, thinkingSteps } from './data'
 import ValleyScene from './ValleyScene'
-import valleyModel from '../ting.glb?url'
 import './App.css'
 
+const valleyModel = `${import.meta.env.BASE_URL}ting.glb`
 const filters = ['全部', '場域更新', '社區設計', '空間體驗']
 const categoryLabels = { PLACE: '場域更新', COMMUNITY: '社區設計', SPACE: '空間體驗' }
 const valleyStops = [
@@ -20,7 +20,36 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [activeStep, setActiveStep] = useState(0)
   const [selectedProject, setSelectedProject] = useState(null)
+  const [modelStatus, setModelStatus] = useState('loading')
+  const [modelProgress, setModelProgress] = useState(0)
+  const modelViewerRef = useRef(null)
   const visibleProjects = activeFilter === '全部' ? projects : projects.filter((project) => categoryLabels[project.category] === activeFilter)
+
+  useEffect(() => {
+    const viewer = modelViewerRef.current
+    if (!viewer) return undefined
+
+    const handleProgress = (event) => {
+      setModelProgress(event.detail.totalProgress)
+    }
+    const handleLoad = () => {
+      setModelProgress(1)
+      setModelStatus('ready')
+    }
+    const handleError = (event) => {
+      console.error('Unable to load the 3D portfolio model.', event.detail)
+      setModelStatus('error')
+    }
+
+    viewer.addEventListener('progress', handleProgress)
+    viewer.addEventListener('load', handleLoad)
+    viewer.addEventListener('error', handleError)
+    return () => {
+      viewer.removeEventListener('progress', handleProgress)
+      viewer.removeEventListener('load', handleLoad)
+      viewer.removeEventListener('error', handleError)
+    }
+  }, [])
 
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
@@ -80,6 +109,7 @@ function App() {
           <div className="section-top"><div className="section-label"><span>01</span><span>FIELD NOTES / 3D</span></div><p className="section-caption">停下來轉一轉，看看另一個尚未走到的地方。</p></div>
           <div className="three-d-frame">
             <model-viewer
+              ref={modelViewerRef}
               src={valleyModel}
               alt="空間設計 3D 模型"
               camera-controls
@@ -95,6 +125,23 @@ function App() {
               environment-image="neutral"
               loading="eager"
             />
+            {modelStatus === 'loading' && (
+              <div className="model-loading" role="status" aria-live="polite">
+                <span>正在載入空間模型</span>
+                <span className="model-loading__track"><span style={{ width: `${Math.max(modelProgress * 100, 8)}%` }} /></span>
+                <small>{Math.round(modelProgress * 100)}%</small>
+              </div>
+            )}
+            {modelStatus === 'error' && (
+              <div className="model-loading model-loading--error" role="alert">
+                <span>模型暫時無法載入，請檢查網路後重試。</span>
+                <button type="button" onClick={() => {
+                  setModelStatus('loading')
+                  setModelProgress(0)
+                  modelViewerRef.current.src = `${valleyModel}?retry=${Date.now()}`
+                }}>重新載入</button>
+              </div>
+            )}
           </div>
         </section>
 
