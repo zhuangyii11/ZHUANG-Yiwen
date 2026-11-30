@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import '@google/model-viewer'
 import { capabilities, highlights, notes, profile, projects, thinkingSteps } from './data'
 import ValleyScene from './ValleyScene'
+import valleyModel from '../ting.glb?url'
 import './App.css'
 
 const filters = ['全部', '場域更新', '社區設計', '空間體驗']
@@ -79,7 +80,7 @@ function App() {
           <div className="section-top"><div className="section-label"><span>01</span><span>FIELD NOTES / 3D</span></div><p className="section-caption">停下來轉一轉，看看另一個尚未走到的地方。</p></div>
           <div className="three-d-frame">
             <model-viewer
-              src="/ting.glb"
+              src={valleyModel}
               alt="空間設計 3D 模型"
               camera-controls
               auto-rotate
