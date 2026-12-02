@@ -139,7 +139,7 @@ export default function IslandScene({ onSelect, activeId, night, command, labels
     try {
       renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25
-      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap
+      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap
       renderer.domElement.setAttribute('aria-hidden','true');host.appendChild(renderer.domElement)
       scene=new THREE.Scene();scene.fog=new THREE.Fog(DAY,36,90)
       const camera=new THREE.PerspectiveCamera(34,1,.1,200)
