@@ -70,7 +70,7 @@ export const projects = [
   },
   {
     id: 'deep-street',
-    title: '基於赤坎鎮深堤村舊城區更新設計',
+    title: '故里逢春 · 赤坎鎮舊城區更新設計',
     category: 'COMMUNITY',
     year: '2023',
     description:
@@ -78,7 +78,7 @@ export const projects = [
     tags: ['社區更新', '歷史街區', '公共空間'],
     accent: 'coral',
     detail: {
-      overview: '以赤坎鎮深堤村的地域記憶與生活場景為起點，建立連續的步行體驗和更具參與感的公共空間。',
+      overview: '以赤坎鎮舊城的地域記憶與生活場景為起點，建立連續的步行體驗和更具參與感的公共空間。',
       scope: '社區研究 / 空間整合 / 公共設施',
       method: '整理舊城尺度、生活路徑與社區交往節點，建立更新優先序。',
       note: '舊城更新設計｜以生活脈絡回應地方變化',
