@@ -1,0 +1,23 @@
+import { useState } from 'react'
+const routes=[
+ {name:'烟火味',en:'THE TASTE OF EVERYDAY LIFE',text:'以早集、夜市与休闲设施承接日常，通过入口景观、导览和铺装，让街道成为可闻、可尝、可听、可感的生活场所。',nodes:['入口景观','早集','沿街商铺','夜市','休闲设施'],color:'#aa6448'},
+ {name:'市井味',en:'THE LIFE BETWEEN BUILDINGS',text:'把非遗民艺、休闲广场与休憩装置串联起来，以民俗活动、灯光与体验空间，承载并促进不同人群之间的交往。',nodes:['非遗民艺','休闲广场','社区活动','休憩装置','民俗活动'],color:'#78865c'},
+ {name:'人情味',en:'THE MEMORY OF A PLACE',text:'从老宅、书院与菜市出发，关联梨园戏、迎神和嗦啰嗹等传统活动，让更新后的街道继续寄托居民的记忆与情感。',nodes:['老宅','石井书院','梨园戏','传统活动','菜市'],color:'#648881'},
+]
+const zones=[
+ {name:'古刹晨钟暮鼓声',places:'中式商业街 · 入口景墙 · 海上丝绸之路砖雕',text:'通过商业街、特色入口与砖雕，把闽南文化转译为抵达老街时的第一段体验。'},
+ {name:'古意斑驳春风里',places:'绿驿广场 · 像素公共艺术 · 幸福里社区活动室',text:'将休憩、公共艺术与社区活动整合，让街巷为居民保留相遇和停留的空间。'},
+ {name:'古朴岁月斑迹痕',places:'人间百位 · 陈清机故居 · 半盏青绿 · 清音雅座',text:'以非遗体验、节气铺装、茶馆和邻里空间连接文化记忆与当下生活。'},
+ {name:'古宿乡愁记忆里',places:'寻味三里民宿 · 石井书院 · 良道市集 · 流云廊',text:'结合民宿、文创书院、创意市集与可拉伸廊架，让既有建筑获得新的使用方式。'},
+]
+const times=[{name:'早集',caption:'流动摊位与固定商铺',detail:'利用骑楼下的空间，形成早晨集市，支持日常交易和街巷交往。'},{name:'错峰',caption:'“共享”停车',detail:'在不同时段调整空间用途，让非机动车错峰共享，盘活闲置空间，缓解停车需求。'},{name:'夜市',caption:'商贩与居民重新相遇',detail:'夜间恢复市集活动，延续街巷的烟火气；在其他菜市节点，撤去摊位后也可让出居民活动空间。'}]
+const objects=[['景浠','入口景墙','交错堆叠的砖瓦与燕尾脊，组织空间分隔和景观渗透。','大理石 / 砖 / 瓦 / 混凝土'],['流云廊','可拉伸廊架','兼顾遮风避雨与售卖活动，回应街巷内部空间紧缺的现状。','菠萝格 / 塑木 / 樟木 / 阳光板'],['禅镜','景观灯','以不同角度的光影与低眩光照明，形成温暖的步行氛围。','黑胡桃木 / 调光玻璃 / LED'],['春之丘','休闲座椅','以高低错落的台阶式座面，让休憩融入绿树和公共生活。','红砖 / 瓦 / 混凝土 / 香樟木'],['仟万间','模块化座椅','通过拼接与拆卸转换形态，让设施同时成为互动的媒介。','红砖 / 瓦 / 混凝土 / 水曲柳'],['记忆·共享','公共座椅','把休息与交流连接起来，为居民创造共同停留的场所。','红砖 / 瓦 / 混凝土 / 樱桃木']]
+export default function AnhaiStudy(){
+ const [route,setRoute]=useState(0),[time,setTime]=useState(0),[zone,setZone]=useState(0)
+ const r=routes[route]
+ return <div className="anhai-study"><div className="study-intro"><span className="eyebrow">烟火味 · 市井味 · 人情味</span><h3>烟火巷陌</h3><p>以“时空叠变”和“情感触发”为线索，修复、延续三里街的街巷肌理。通过小规模、渐进式更新，让历史文化与现代生活共同生长。</p><div className="study-metrics"><span><strong>一条</strong>主轴</span><span><strong>两个</strong>端点</span><span><strong>三条</strong>主题路线</span><span><strong>四个</strong>功能分区</span></div></div>
+ <section className="study-block"><span className="eyebrow">THREE WAYS TO READ A STREET</span><h3>选择一种味道，走进三里街。</h3><div className="study-tabs" aria-label="主题路线">{routes.map((r,i)=><button aria-pressed={i===route} className={i===route?'active':''} key={r.name} onClick={()=>setRoute(i)}>{r.name}</button>)}</div><div className="route-story" style={{'--route-color':r.color}} aria-live="polite"><p className="route-english">{r.en}</p><div className="route-nodes">{r.nodes.map((n,i)=><div key={n}><span>{i===0?'✳':'·'}</span><strong>{n}</strong></div>)}</div><p>{r.text}</p><small>依据原方案主题路线整理的叙事导览</small></div></section>
+ <section className="study-block"><span className="eyebrow">ONE PLACE, DIFFERENT RHYTHMS</span><h3>时间改变，空间的用途也改变。</h3><p>“潮汐共享”让同一处骑楼与街巷，在不同时间回应不同人群的需求。</p><div className="study-tabs" aria-label="潮汐共享时段">{times.map((t,i)=><button key={t.name} aria-pressed={i===time} className={i===time?'active':''} onClick={()=>setTime(i)}>{t.name}</button>)}</div><div className={`tidal-scene tidal-${time}`} aria-hidden="true"><div className="tidal-buildings">{[0,1,2,3,4].map(i=><div key={i}><span/><b/><em/></div>)}</div><div className="tidal-street">{[0,1,2,3].map(i=><div className={time===1?'parked-bike':'market-stall'} key={i}>{time===1?<><i/><i/><b/></>:<><span/><b/><i/></>}</div>)}</div><span className="tidal-sun"/></div><div className="tidal-caption" aria-live="polite"><strong>{times[time].caption}</strong><p>{times[time].detail}</p></div></section>
+ <section className="study-block"><span className="eyebrow">FOUR NEIGHBOURHOODS</span><h3>由点及面，织回生活。</h3><div className="zone-layout"><div className="zone-buttons" aria-label="功能分区">{zones.map((z,i)=><button key={z.name} aria-pressed={zone===i} className={zone===i?'active':''} onClick={()=>setZone(i)}>{z.name}</button>)}</div><div className="zone-story" aria-live="polite"><h4>{zones[zone].name}</h4><p>{zones[zone].text}</p><small>{zones[zone].places}</small></div></div></section>
+ <section className="study-block"><span className="eyebrow">MATERIAL MEMORY</span><h3>从材料，到可以被使用的细节。</h3><div className="material-strip">{[['瓦','#6c7168'],['砖','#ad6b52'],['石','#bcbcb0'],['木','#a98b64']].map(([n,c])=><div key={n}><span style={{background:c}}/><strong>{n}</strong></div>)}</div><p>提炼红砖、纹样、燕尾脊、海上丝绸之路与砖雕等地域元素，转化为入口景墙、导向、照明和休憩设施。</p><div className="object-list">{objects.map(([n,t,d,m])=><details key={n}><summary><strong>{n}</strong><span>{t}</span><b>＋</b></summary><p>{d}</p><small>{m}</small></details>)}</div></section><p className="study-source">内容依据《烟火巷陌》2024 年方案整理：设计分析、潮汐集市、功能分区与专题设计。交互图示用于说明方案逻辑。</p></div>
+}

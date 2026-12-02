@@ -1,166 +1,81 @@
-import { useEffect, useRef, useState } from 'react'
-import '@google/model-viewer'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { capabilities, highlights, notes, profile, projects, thinkingSteps } from './data'
-import ValleyScene from './ValleyScene'
+import IslandScene, { destinations } from './IslandScene'
+import { projectMedia } from './media'
+import AnhaiStudy from './AnhaiStudy'
+import gardenImage from './assets/庄依文个人简历及作品集_20.png'
 import './App.css'
 
-const valleyModel = `${import.meta.env.BASE_URL}ting.glb`
-const filters = ['全部', '場域更新', '社區設計', '空間體驗']
-const categoryLabels = { PLACE: '場域更新', COMMUNITY: '社區設計', SPACE: '空間體驗' }
-const valleyStops = [
-  { label: '視覺輸出', className: 'visual', href: '#three-d', x: 23, y: 65 },
-  { label: '項目實踐', className: 'practice', href: '#work', x: 59, y: 56 },
-  { label: '賽事回顧', className: 'awards', href: '#awards', x: 81, y: 72 },
-]
-
-function ArrowIcon() { return <span className="arrow-icon" aria-hidden="true">↗</span> }
-
-function App() {
-  const [activeFilter, setActiveFilter] = useState('全部')
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [activeStep, setActiveStep] = useState(0)
-  const [selectedProject, setSelectedProject] = useState(null)
-  const [modelStatus, setModelStatus] = useState('loading')
-  const [modelProgress, setModelProgress] = useState(0)
-  const modelViewerRef = useRef(null)
-  const visibleProjects = activeFilter === '全部' ? projects : projects.filter((project) => categoryLabels[project.category] === activeFilter)
-
-  useEffect(() => {
-    const viewer = modelViewerRef.current
-    if (!viewer) return undefined
-
-    const handleProgress = (event) => {
-      setModelProgress(event.detail.totalProgress)
-    }
-    const handleLoad = () => {
-      setModelProgress(1)
-      setModelStatus('ready')
-    }
-    const handleError = (event) => {
-      console.error('Unable to load the 3D portfolio model.', event.detail)
-      setModelStatus('error')
-    }
-
-    viewer.addEventListener('progress', handleProgress)
-    viewer.addEventListener('load', handleLoad)
-    viewer.addEventListener('error', handleError)
-    return () => {
-      viewer.removeEventListener('progress', handleProgress)
-      viewer.removeEventListener('load', handleLoad)
-      viewer.removeEventListener('error', handleError)
-    }
-  }, [])
-
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target) }
-    }), { threshold: 0.12 })
-    document.querySelectorAll('.reveal').forEach((element) => observer.observe(element))
-    return () => observer.disconnect()
-  }, [activeFilter])
-
-  useEffect(() => {
-    const closeOnEscape = (event) => { if (event.key === 'Escape') { setSelectedProject(null); setMobileOpen(false) } }
-    document.addEventListener('keydown', closeOnEscape)
-    document.body.style.overflow = mobileOpen || selectedProject ? 'hidden' : ''
-    return () => { document.removeEventListener('keydown', closeOnEscape); document.body.style.overflow = '' }
-  }, [mobileOpen, selectedProject])
-
-  return (
-    <div className="page-shell">
-      <header className={`site-header ${mobileOpen ? 'menu-open' : ''}`}>
-        <div className="site-header__inner">
-          <a className="wordmark" href="#top" aria-label="回到首頁">ZHUANG<span>.</span></a>
-          <nav className="nav-links" aria-label="主要導覽"><a href="#about">关于</a><a href="#method">想法</a><a href="#work">实践</a><a href="#awards">赛事</a></nav>
-          <a className="header-contact" href={`mailto:${profile.email}`}>聯絡我 <ArrowIcon /></a>
-          <button className="menu-btn" type="button" aria-expanded={mobileOpen} aria-label="開啟選單" onClick={() => setMobileOpen((current) => !current)}><span /><span /></button>
-        </div>
-      </header>
-
-      <div className={`mobile-nav ${mobileOpen ? 'show' : ''}`} aria-hidden={!mobileOpen}>
-        <div className="mobile-nav__overlay" onClick={() => setMobileOpen(false)} />
-        <div className="mobile-nav__panel"><button className="mobile-nav__close" type="button" onClick={() => setMobileOpen(false)}>關閉 ×</button><div className="mobile-nav__links">{['about', 'method', 'work', 'awards'].map((id, index) => <a href={`#${id}`} key={id} onClick={() => setMobileOpen(false)}>{['关于', '想法', '实践', '赛事'][index]}</a>)}<a href={`mailto:${profile.email}`} onClick={() => setMobileOpen(false)}>聯絡我 ↗</a></div></div>
-      </div>
-
-      <main className="site-shell">
-        <section className="hero valley-hero" id="top">
-          <ValleyScene />
-          <div className="valley-grain" aria-hidden="true" />
-          <div className="valley-heading">
-            <p className="eyebrow"><span className="status-dot" /> 一座持續生長的個人山谷</p>
-            <h1>{profile.name}<span>{profile.englishName} · SPATIAL DESIGNER</span></h1>
-            <p className="valley-lede">沿著一條溪流，走進我做過的項目、到過的地方，<br />也看看一名空間設計師如何慢慢長出自己的風景。</p>
-            <a className="valley-about-link" href="#about">認識山谷的主人 <ArrowIcon /></a>
-          </div>
-          <div className="valley-coordinate">24°26′N 118°04′E <span>·</span> 廈門・持續更新中</div>
-          <div className="valley-map-label"><span>沿著山徑，慢慢探索</span><i>MAP / 01—03</i></div>
-          {valleyStops.map(({ label, className, href, x, y }, index) => (
-            <a className={`valley-stop valley-stop--${className}`} href={href} key={label} style={{ left: `${x}%`, top: `${y}%` }} aria-label={`前往${label}`}>
-              <span className="valley-stop__pin">{String(index + 1).padStart(2, '0')}</span>
-              <span className="valley-stop__card"><small>沿徑前往</small><strong>{label}</strong></span>
-            </a>
-          ))}
-          <div className="valley-scroll">沿著山徑向下 <span>↓</span></div>
-        </section>
-
-        <section className="intro-grid reveal" id="about"><div className="section-label"><span>ABOUT</span><span>VALLEY KEEPER</span></div><div><p className="display-copy">從人的感受出發，讓空間回應地方、日常與時間。</p><p className="body-copy">我是一名環境設計背景的空間與景觀設計師，關注城市更新、文化場域與公共生活。透過研究、敘事與清晰的視覺表達，將一個地方的故事轉化成可被使用、記憶與重新想像的體驗。</p></div><div className="profile-meta"><div><span>所在地</span><strong>{profile.location}</strong></div><div><span>學歷</span><strong>{profile.education}</strong></div><div><span>專長</span><strong>空間設計 / 景觀設計</strong></div></div></section>
-
-        <section className="three-d-section reveal" id="three-d">
-          <div className="section-top"><div className="section-label"><span>01</span><span>FIELD NOTES / 3D</span></div><p className="section-caption">停下來轉一轉，看看另一個尚未走到的地方。</p></div>
-          <div className="three-d-frame">
-            <model-viewer
-              ref={modelViewerRef}
-              src={valleyModel}
-              alt="空間設計 3D 模型"
-              camera-controls
-              auto-rotate
-              rotation-per-second="10deg"
-              camera-orbit="0deg 70deg 38%"
-              field-of-view="30deg"
-              min-field-of-view="20deg"
-              max-field-of-view="70deg"
-              interaction-prompt="none"
-              shadow-intensity="0.8"
-              exposure="1"
-              environment-image="neutral"
-              loading="eager"
-            />
-            {modelStatus === 'loading' && (
-              <div className="model-loading" role="status" aria-live="polite">
-                <span>正在載入空間模型</span>
-                <span className="model-loading__track"><span style={{ width: `${Math.max(modelProgress * 100, 8)}%` }} /></span>
-                <small>{Math.round(modelProgress * 100)}%</small>
-              </div>
-            )}
-            {modelStatus === 'error' && (
-              <div className="model-loading model-loading--error" role="alert">
-                <span>模型暫時無法載入，請檢查網路後重試。</span>
-                <button type="button" onClick={() => {
-                  setModelStatus('loading')
-                  setModelProgress(0)
-                  modelViewerRef.current.src = `${valleyModel}?retry=${Date.now()}`
-                }}>重新載入</button>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="work-section reveal" id="work"><div className="section-top"><div className="section-label"><span>02</span><span>PLACES / PROJECTS</span></div><p className="section-caption">每個節點是一段真實的設計練習，點開看看它的前因後果。</p></div><div className="filter-bar" role="tablist" aria-label="作品分類">{filters.map((filter) => <button className={activeFilter === filter ? 'filter-button active' : 'filter-button'} key={filter} onClick={() => setActiveFilter(filter)} role="tab" aria-selected={activeFilter === filter}>{filter}</button>)}</div><div className="project-grid" aria-live="polite">{visibleProjects.map((project, index) => <article className={`project-card project-card--${index % 2 ? 'light' : 'dark'}`} key={project.id}><div className="project-meta"><span>{categoryLabels[project.category]}</span><span>{project.year} · {String(index + 1).padStart(2, '0')}</span></div><h3>{project.title}</h3><p>{project.description}</p><div className="project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div><button type="button" className="project-link" onClick={() => setSelectedProject(project)}>探索項目 <ArrowIcon /></button></article>)}</div></section>
-
-        <section className="method-section reveal" id="method"><div className="section-label"><span>04</span><span>METHOD</span></div><div className="method-intro"><h2>先理解，再設計。</h2><p>設計不是把形式加到場地上，而是讓已有的生活脈絡變得更清楚。</p></div><div className="method-list">{thinkingSteps.map((step, index) => <button className={`method-step ${activeStep === index ? 'active' : ''}`} key={step.number} onClick={() => setActiveStep(index)}><span>{step.number}</span><strong>{step.title}</strong><p>{step.detail}</p><ArrowIcon /></button>)}</div></section>
-
-        <section className="skills-section reveal"><div className="section-label"><span>05</span><span>CAPABILITIES</span></div><div className="skills-layout"><h2>把研究轉化為<br /><em>具體的空間語言。</em></h2><div className="skills-list">{capabilities.map((item, index) => <div key={item}><span>0{index + 1}</span><strong>{item}</strong></div>)}</div></div><div className="software-line"><span>熟練軟體</span><strong>{highlights[1].value}</strong></div></section>
-
-        <section className="awards-section reveal" id="awards"><div className="section-top"><div className="section-label"><span>06</span><span>RECOGNITION</span></div><p className="section-caption">每一次參與，都是對設計思考的校準。</p></div><div className="awards-list">{notes.map((note, index) => <div className="award-item" key={note.title}><span>0{index + 1}</span><time>{note.date}</time><strong>{note.title}</strong><em>{note.type}</em></div>)}</div></section>
-
-        <section className="cta-section reveal" id="contact"><div className="cta-mark">ZHUANG</div><div><p className="eyebrow">ZHUANG</p><h2>期待與你，<br /><em>一起把想法落地。</em></h2><a className="pill-btn pill-btn--dark" href={`mailto:${profile.email}`}>聯絡我 <ArrowIcon /></a></div></section>
-
-        {selectedProject && <div className="project-modal" role="dialog" aria-modal="true" aria-label={selectedProject.title} onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProject(null) }}><div className="project-modal__panel"><div className="project-modal__top"><span>PROJECT / {selectedProject.year}</span><button type="button" onClick={() => setSelectedProject(null)} aria-label="關閉項目詳情">關閉 ×</button></div><div className="project-modal__content"><p className="eyebrow">{categoryLabels[selectedProject.category]}</p><h2>{selectedProject.title}</h2><p className="project-modal__description">{selectedProject.detail?.overview || selectedProject.description}</p><div className="project-modal__facts"><div><span>設計範圍</span><strong>{selectedProject.detail?.scope || '場地研究 / 空間策略 / 視覺表達'}</strong></div><div><span>核心方法</span><strong>{selectedProject.detail?.method || '由觀察出發，整理地方記憶與使用行為。'}</strong></div><div><span>關鍵詞</span><strong>{selectedProject.tags.join(' / ')}</strong></div></div><div className="project-modal__note">{selectedProject.detail?.note || '完整圖面與過程資料將持續整理更新。'}</div></div></div></div>}
-
-        <footer className="site-footer"><div><span className="footer-name">{profile.name}</span><p>{profile.role}</p></div><div className="footer-contact"><a href={`mailto:${profile.email}`}>{profile.email}</a><a href={`tel:${profile.phone}`}>{profile.phone}</a><span>{profile.wechat}</span></div><small>© 2026 Zhuang Yiwen</small></footer>
-      </main>
-    </div>
-  )
+const SpatialModel = lazy(() => import('./SpatialModel'))
+const categories = {PLACE:'场域更新', COMMUNITY:'社区设计', SPACE:'空间体验'}
+const filters=['全部作品','场域更新','社区设计','空间体验']
+const shortTitles={anhai:'让老街，重新发生故事。','deep-street':'在邻里之间，找到连接。',park:'让感受，成为空间的尺度。','reading-room':'留一处，慢下来的水岸。'}
+function Icon({name,...props}) {
+ const paths={sun:<><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></>,moon:<path d="M20.8 13A9 9 0 0 1 11 3.2 9 9 0 1 0 20.8 13Z"/>,plus:<path d="M12 5v14M5 12h14"/>,minus:<path d="M5 12h14"/>,reset:<><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></>,close:<path d="m6 6 12 12M6 18 18 6"/>,map:<><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15"/></>,cube:<><path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10"/></>,mail:<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></>,play:<path d="m9 5 11 7-11 7Z"/>}
+ return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name]}</svg>
 }
-
-export default App
+function LandscapePrint({type}) {
+ return <svg className={`landscape-print print-${type}`} viewBox="0 0 620 390" aria-hidden="true">
+  <defs><pattern id={`grid-${type}`} width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="currentColor" strokeOpacity=".09"/></pattern></defs>
+  <rect width="620" height="390" fill={`url(#grid-${type})`}/>
+  <g className="contours" fill="none" stroke="currentColor" strokeOpacity=".18">{[0,1,2,3,4,5].map(i=><path key={i} d={`M${-40+i*12} 340 Q${110+i*30} ${-70+i*22} ${300+i*12} ${140+i*15} T700 ${40+i*38}`}/>)}</g>
+  {type==='anhai'||type==='deep-street'? <g transform="translate(125 66) rotate(-15 180 120)"><path d="M0 175h370M165 0v270" stroke="currentColor" strokeWidth="24" strokeOpacity=".12"/>{[0,1,2,3,4,5,6,7].map(i=><g key={i} transform={`translate(${i%4*93} ${Math.floor(i/4)*150})`}><rect width={i%3===0?65:52} height={i%2===0?89:65} rx="2" fill="currentColor" opacity={.25+i*.025}/><path d="M9 12h34v38H9Z" fill="none" stroke="currentColor" strokeOpacity=".4"/></g>)}<circle cx="165" cy="175" r="34" fill="none" stroke="currentColor" strokeDasharray="3 5"/></g>:
+  <g transform="translate(90 30)"><path d="M10 250C160 200 120 40 300 90s80 160 190 190" fill="none" stroke="currentColor" strokeWidth="23" opacity=".14"/>{[0,1,2,3,4,5,6,7,8].map(i=><g key={i} transform={`translate(${25+i*50} ${100+Math.sin(i*1.3)*65})`}><circle r={23+i%3*6} fill="currentColor" opacity=".22"/><circle r="10" fill="none" stroke="currentColor" opacity=".35"/></g>)}<rect x="195" y="180" width="120" height="55" fill="currentColor" opacity=".28"/><path d="M200 177v65m14-65v65m14-65v65m14-65v65m14-65v65m14-65v65m14-65v65m14-65v65" stroke="currentColor" opacity=".35"/></g>}
+  <circle cx="550" cy="63" r="22" fill="none" stroke="currentColor" strokeOpacity=".3"/><path d="m550 43-6 24 6-4 6 4Z" fill="currentColor" opacity=".6"/>
+ </svg>
+}
+function MediaGallery({items=[]}) {
+ const [failed,setFailed]=useState({})
+ return items.length>0&&<section className="media-gallery"><h3>影像与图面</h3>{items.map((item,i)=><figure key={item.src}>
+  {failed[i]?<p role="status">这份素材暂时无法载入，请稍后重试。</p>:item.type==='video'?<video controls playsInline preload="none" poster={item.poster?`${import.meta.env.BASE_URL}${item.poster}`:undefined} onError={()=>setFailed(s=>({...s,[i]:true}))}><source src={`${import.meta.env.BASE_URL}${item.src}`} type="video/mp4"/></video>:item.type==='image'?<img src={`${import.meta.env.BASE_URL}${item.src}`} alt={item.title} loading="lazy" onError={()=>setFailed(s=>({...s,[i]:true}))}/>:<a className="text-link" href={`${import.meta.env.BASE_URL}${item.src}`} target="_blank" rel="noreferrer">{item.title} · 查看 PDF</a>}
+  {item.type!=='pdf'&&<figcaption>{item.title}</figcaption>}
+ </figure>)}</section>
+}
+function Dialog({item,onClose,onProject,onVisited}) {
+ const panel=useRef(null),previousFocus=useRef(null)
+ const p=projects.find(p=>p.id===item),index=projects.indexOf(p)
+ useEffect(()=>{
+  previousFocus.current=document.activeElement;const old=document.body.style.overflow;document.body.style.overflow='hidden';panel.current?.focus()
+  const key=e=>{if(e.key==='Escape')onClose();if(e.key==='Tab'){const els=panel.current?.querySelectorAll('button:not(:disabled),a[href],video[controls],model-viewer,[tabindex="0"]');if(!els?.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===panel.current)){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
+  document.addEventListener('keydown',key)
+  return()=>{document.body.style.overflow=old;document.removeEventListener('keydown',key);if(previousFocus.current?.isConnected)previousFocus.current.focus()}
+ },[onClose])
+ useEffect(()=>{if(p)onVisited(p.id);panel.current?.scrollTo(0,0)},[p,onVisited])
+ return <div className="dialog-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><div className="project-dialog" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+  <div className="dialog-toolbar"><span>{p?'ISLAND FIELD NOTES':'SPATIAL ARCHIVE'}</span><button className="round-button" onClick={onClose} aria-label="关闭详情"><Icon name="close"/></button></div>
+  {p?<><div className={`dialog-illustration art-${p.id}`}><LandscapePrint type={p.id}/><span>概念导览 · {destinations[index].name}</span></div><div className="dialog-body"><p className="eyebrow">{categories[p.category]} · {p.year}</p><h2 id="dialog-title">{p.title}</h2><p className="dialog-lead">{p.detail.overview}</p><div className="case-facts"><div><span>设计范围</span><p>{p.detail.scope}</p></div><div><span>关键词</span><p>{p.tags.join(' · ')}</p></div></div><section className="case-section"><span className="eyebrow">DESIGN INTENT</span><h3>{shortTitles[p.id]}</h3><p>{p.description}</p></section><section className="case-section"><span className="eyebrow">READING THE PLACE</span><h3>从地方出发，组织体验。</h3><p>{p.detail.method}</p><div className="case-process">{thinkingSteps.map(s=><div key={s.title}><span>{s.title}</span><p>{s.detail.replaceAll(' / ',' · ')}</p></div>)}</div></section>{p.id==='anhai'&&<AnhaiStudy/>}<MediaGallery items={projectMedia[p.id]}/><p className="case-note">{p.detail.note}</p><button className="next-project" onClick={()=>onProject(projects[(index+1)%projects.length].id)}><span>继续探索</span><strong>{destinations[(index+1)%projects.length].name}</strong><Icon name="map"/></button></div></>:
+  item==='model'?<div className="dialog-body model-dialog-body"><p className="eyebrow">转动、靠近、观察</p><h2 id="dialog-title">一处空间，不止一种视角。</h2><p>拖动旋转模型，双指缩放；使用键盘方向键也可以调整视角。</p><Suspense fallback={<div className="model-message" role="status">正在打开空间模型…</div>}><SpatialModel/></Suspense><p className="case-note">个人网站原有空间模型 · 3D 交互展示</p></div>:
+  <div className="dialog-body"><p className="eyebrow">PORTFOLIO IMAGE</p><h2 id="dialog-title">庭院中的日常</h2><img className="full-artwork" src={gardenImage} alt="个人作品集原有庭院效果图：木质格栅、水景、树木与休憩座椅"/><p className="case-note">原作品集图面 · 可在浏览器中放大查看</p><a className="text-link" href={gardenImage} target="_blank" rel="noreferrer">查看原始图面</a></div>}
+ </div></div>
+}
+export default function App() {
+ const [filter,setFilter]=useState('全部作品'),[night,setNight]=useState(false),[command,setCommand]=useState(null),[status,setStatus]=useState('loading'),[hovered,setHovered]=useState(null),[selected,setSelected]=useState(null),[visited,setVisited]=useState([])
+ const labelsRef=useRef({}),heroRef=useRef(null),closeRef=useRef(null),visitRef=useRef(null)
+ const open=id=>{setSelected(id);window.history.replaceState(null,'',`#project/${id}`)}
+ closeRef.current=()=>{setSelected(null);window.history.replaceState(null,'','#island')}
+ visitRef.current=id=>setVisited(v=>v.includes(id)?v:[...v,id])
+ const stableClose=useRef(()=>closeRef.current()).current,stableVisit=useRef(id=>visitRef.current(id)).current
+ useEffect(()=>{const id=decodeURIComponent(window.location.hash.replace('#project/',''));if([...projects.map(p=>p.id),'model','image'].includes(id))setSelected(id);const listener=()=>{const id=window.location.hash.replace('#project/','');setSelected([...projects.map(p=>p.id),'model','image'].includes(id)?id:null)};window.addEventListener('hashchange',listener);return()=>window.removeEventListener('hashchange',listener)},[])
+ const visible=filter==='全部作品'?projects:projects.filter(p=>categories[p.category]===filter)
+ const action=type=>setCommand({type,at:Date.now()})
+ return <div className={`portfolio ${night?'is-night':''}`}>
+  <a className="skip-link" href="#work">跳至作品目录</a>
+  <header className="site-header"><a className="wordmark" href="#island" aria-label="莊依文，回到小岛"><span className="brand-symbol">山</span><span>ZHUANG<span className="brand-dot">.</span><small>YIWEN / DESIGN PORTFOLIO</small></span></a><nav aria-label="主导航"><a href="#island">探索小岛</a><a href="#work">作品集</a><a href="#about">关于我</a></nav><a className="contact-link" href={`mailto:${profile.email}`}><Icon name="mail"/><span>联络我</span></a></header>
+  <main>
+   <section className="island-hero" id="island" ref={heroRef} aria-label="交互作品岛屿">
+    <div className="hero-intro"><p className="eyebrow"><span className="tiny-star">✳</span> 一座持续生长的设计岛屿</p><h1>把故事，<br/>种成一座<span className="island-word">岛<span className="title-spark">✳</span></span>。</h1><div className="hero-signature">莊依文 <span>ZHUANG YIWEN</span></div><p className="hero-copy">从街巷记忆到水岸日常，<br/>在空间里，寻找人与地方的连接。</p><a className="primary-link" href="#work"><Icon name="map"/> 打开作品目录</a></div>
+    <div className="island-world"><IslandScene onSelect={open} activeId={hovered} night={night} command={command} labelsRef={labelsRef} onStatus={setStatus}/><div className={`island-labels ${status==='ready'?'ready':''}`} aria-label="小岛上的作品入口">{destinations.map((d,i)=><button key={d.id} ref={el=>{labelsRef.current[d.id]=el}} className={`island-pin ${hovered===d.id?'is-active':''} ${visited.includes(d.id)?'is-visited':''}`} onClick={()=>open(d.id)} onMouseEnter={()=>setHovered(d.id)} onMouseLeave={()=>setHovered(null)} onFocus={()=>setHovered(d.id)} onBlur={()=>setHovered(null)} aria-label={`探索${d.name}：${d.subtitle}`} style={{'--pin-color':d.color}}><span className="pin-dot">{visited.includes(d.id)?'✓':'✳'}</span><span className="pin-text"><strong>{d.name}</strong><small>{d.subtitle}</small></span></button>)}</div>{status!=='ready'&&<div className="scene-message" role="status">{status==='loading'?'正在靠岸…':'当前浏览器无法显示 3D 小岛，仍可从下方目录探索全部作品。'}</div>}</div>
+    <div className="island-caption"><span className="compass">N<span>✣</span></span><span>XIAMEN · AN IMAGINARY ISLAND<br/><b>以真实的地方，编织想象的风景。</b></span></div>
+    <div className="hero-bottom"><div className="explore-note"><span className="orbit-icon">◌</span><span>拖动旋转 · 点击建筑探索<small>每一处风景，都是一个设计故事</small></span></div><div className="island-controls" aria-label="场景控制"><button onClick={()=>action('in')} aria-label="放大小岛" title="放大"><Icon name="plus"/></button><button onClick={()=>action('out')} aria-label="缩小小岛" title="缩小"><Icon name="minus"/></button><span className="control-divider"/><button onClick={()=>action('reset')} aria-label="恢复初始视角" title="重置视角"><Icon name="reset"/></button><button onClick={()=>setNight(n=>!n)} aria-label={night?'切换白昼':'切换夜晚'} aria-pressed={night} title={night?'白昼':'夜晚'}><Icon name={night?'sun':'moon'}/></button></div><div className="exploration-progress"><span>探索足迹</span><strong>{visited.length}<i> / 4</i></strong></div></div>
+   </section>
+   <div className="island-directory"><span>在岛上相遇</span><div>{destinations.map(d=><button key={d.id} onClick={()=>open(d.id)}><i style={{background:d.color}}/>{d.name}</button>)}</div><a href="#work">浏览全部作品</a></div>
+   <section className="work-section page-section" id="work"><div className="section-heading"><div><p className="eyebrow">SELECTED WORKS / 2022—2024</p><h2>在地的故事，<em>发生的空间。</em></h2></div><p>以观察为起点，以体验为线索。<br/>让设计回到具体的人与生活。</p></div><div className="work-toolbar"><div className="filters" aria-label="筛选作品">{filters.map(f=><button key={f} aria-pressed={filter===f} className={filter===f?'selected':''} onClick={()=>setFilter(f)}>{f}</button>)}</div><span>{visible.length} 个项目</span></div><div className="project-grid" aria-live="polite">{visible.map(p=><article className="project-card" key={p.id}><button className={`project-art art-${p.id}`} onClick={()=>open(p.id)} aria-label={`查看${p.title}`}><LandscapePrint type={p.id}/><span className="art-caption">{destinations.find(d=>d.id===p.id).name}<small>CONCEPT MAP</small></span><span className="project-open"><Icon name="plus"/></span></button><div className="card-meta"><span>{categories[p.category]}</span><span>{p.year}</span></div><h3><button onClick={()=>open(p.id)}>{shortTitles[p.id]}</button></h3><p>{p.id==='anhai'?'烟火巷陌 · 泉州安海古街道更新设计':p.title}</p><div className="card-tags">{p.tags.map(t=><span key={t}>{t}</span>)}</div></article>)}</div></section>
+   <section className="archive-section page-section" id="archive"><div className="section-heading"><div><p className="eyebrow">A CLOSER LOOK</p><h2>走近一点，<em>看见细节。</em></h2></div><p>图面里的氛围，模型里的尺度。<br/>从另一种视角，重新认识空间。</p></div><div className="archive-grid"><button className="garden-archive" onClick={()=>open('image')}><img src={gardenImage} alt="作品集庭院效果图：临水木平台与格栅庭园" loading="lazy"/><span><small>VISUAL JOURNAL</small><strong>庭院中的日常</strong><b>查看图面</b></span></button><button className="model-archive" onClick={()=>open('model')}><span className="eyebrow">SPATIAL STUDY</span><div className="model-sculpture" aria-hidden="true"><span/><span/><span/><span/></div><span className="model-archive-bottom"><strong>把空间，放在掌心。</strong><small><Icon name="cube"/>打开交互模型</small></span></button></div></section>
+   <section className="about-section page-section" id="about"><div className="about-heading"><p className="eyebrow">THE ISLAND KEEPER</p><h2>你好，我是<span>莊依文。</span></h2><p className="about-english">A designer of places,<br/>a collector of everyday stories.</p><div className="about-seal" aria-hidden="true">人 · 地方 · 故事</div></div><div className="about-body"><p className="about-lead">从人的感受出发，<br/>让空间回应地方、日常与时间。</p><p>{profile.intro}</p><div className="about-facts"><div><span>所在城市</span><strong>厦门</strong></div><div><span>设计方向</span><strong>空间设计 / 景观设计 / 方案策划</strong></div></div><div className="capability-list">{capabilities.map(c=><span key={c}>{c}</span>)}</div><div className="software-note"><span>创作工具</span><p>{highlights[1].value}</p></div></div></section>
+   <section className="method-section page-section"><div className="section-heading"><div><p className="eyebrow">HOW THE ISLAND GROWS</p><h2>先理解，<em>再设计。</em></h2></div><p>把场地的问题，一步步转化为空间的语言。</p></div><div className="method-grid">{thinkingSteps.map(s=><div key={s.title}><span className="method-mark" aria-hidden="true">{s.title==='觀察'?'◉':s.title==='分析'?'⊞':'✳'}</span><h3>{s.title}</h3><p>{s.detail.replaceAll(' / ',' · ')}</p></div>)}</div></section>
+   <section className="recognition-section page-section" id="awards"><div className="section-heading"><div><p className="eyebrow">ALONG THE WAY</p><h2>一路的积累。</h2></div><p>实践与认可，成为下一次出发的养分。</p></div><div className="award-list">{notes.map(n=><div key={n.title}><time>{n.date}</time><p>{n.title}</p><span>{n.type}</span></div>)}</div></section>
+   <section className="contact-section page-section" id="contact"><p className="eyebrow">LET'S MAKE A PLACE FOR SOMETHING NEW</p><h2>下一段风景，<br/>期待与你一起创造<span>✳</span></h2><a href={`mailto:${profile.email}`}><Icon name="mail"/>{profile.email}</a><div className="contact-secondary"><a href={`tel:${profile.phone}`}>{profile.phone}</a><span>微信 · {profile.wechat}</span></div></section>
+  </main><footer><a className="footer-brand" href="#island">ZHUANG.</a><span>© 2026 莊依文 · 空间 / 景观 / 体验</span><a href="#island">回到小岛</a></footer>
+  {selected&&<Dialog item={selected} onClose={stableClose} onProject={open} onVisited={stableVisit}/>}
+ </div>
+}
