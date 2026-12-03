@@ -120,3 +120,13 @@ export const journeyStops = [
     ],
   },
 ]
+
+// Small fictional island moments introduce the real design topics in each chapter.
+export const islandMoments = {
+ arrival: {mark:'风',keepsake:'一缕海风',scene:'船靠岸了，砖红色的屋顶从树后露出来。沿着小径，先读一读老街的来处。',note:'从场地现状出发，寻找老街更新的起点。'},
+ routes: {mark:'巷',keepsake:'一段街声',scene:'灯塔下有三条路。循着烟火、市井或人情，同一条街便有了不同的读法。',note:'三条主题路线，把文化线索变成步行体验。'},
+ market: {mark:'灯',keepsake:'一盏街灯',scene:'早市的摊位收起，骑楼下腾出了位置。天色渐暗，灯笼亮起，街道又热闹起来。',note:'拨动一天的时间，看看潮汐共享如何发生。'},
+ community: {mark:'荫',keepsake:'一片树荫',scene:'有人在树下坐了一会儿，也有人停下说话。空间的温度，藏在这些平常的相遇里。',note:'从公共设施到社区活动，让邻里生活重新连接。'},
+ academy: {mark:'书',keepsake:'一页书香',scene:'走过店铺，在民宿庭院歇脚，再到书院翻一页书。老建筑继续容纳新的日常。',note:'沿着三段影像，观看建筑与街巷的衔接。'},
+ craft: {mark:'砖',keepsake:'一枚红砖',scene:'工坊里留着砖瓦、木构和座椅的小样。一路遇见的地方记忆，在这里变成可用的细节。',note:'通过景墙、廊架与模块化座椅，阅读材料的变化。'},
+}

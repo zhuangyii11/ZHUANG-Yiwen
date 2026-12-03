@@ -6,9 +6,9 @@ export const profile = {
   location: '廈門',
   available: '可接項目',
   intro:
-    '我熱愛空間設計與自然景觀，關注人與場地、文化與情感之間的關係。擅長將場地研究、體驗邏輯和視覺表達轉化為具有識別度與使用價值的公共空間與景觀系統。',
+    '專注空間設計與自然景觀，關注人與場地、文化與情感之間的關係。透過場地研究、體驗邏輯與視覺表達，構建兼具場所識別與使用價值的公共空間與景觀系統。',
   introEN:
-    'I am passionate about spatial and landscape design, focusing on the relationship between people, place, culture, and emotion. My work translates site research, experiential logic, and visual expression into public spaces and landscape systems that are memorable, practical, and context-aware.',
+    'Spatial and landscape design grounded in the relationships between people, place, culture, and emotion. Site research, experiential logic, and visual expression shape memorable, practical public spaces and landscape systems.',
   email: 'yiwenzhuang@ln.hk',
   phone: '+86 15892020035',
   education: '香港嶺南大學 · 環境設計',
