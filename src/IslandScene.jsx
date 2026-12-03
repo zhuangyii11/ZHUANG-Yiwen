@@ -1,19 +1,22 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { walkingPoints, walkingEdges, walkingRoute, nearestPathPoint } from './walkway'
 
 export const destinations = [
-  { id: 'anhai', name: '记忆街巷', subtitle: '安海古街更新', point: [-3.8, 2.4, 0.4], color: '#b46146' },
-  { id: 'deep-street', name: '邻里聚落', subtitle: '赤坎旧城更新', point: [0.2, 2.6, -3.4], color: '#637356' },
-  { id: 'park', name: '感知花园', subtitle: '景观与人群研究', point: [3.8, 1.8, 0.2], color: '#886b8d' },
-  { id: 'reading-room', name: '水岸庭院', subtitle: '城市休憩空间', point: [0.2, 1.7, 4.2], color: '#467c7a' },
+ {id:'arrival',name:'初见安海',subtitle:'地方与设计缘起',point:[-3.8,2.4,.4],color:'#b46146'},
+ {id:'routes',name:'三味街巷',subtitle:'烟火 · 市井 · 人情',point:[-.7,2.7,-.8],color:'#9d704e'},
+ {id:'market',name:'潮汐市集',subtitle:'一条街的三个时段',point:[1.2,2.8,-3.5],color:'#a67f47'},
+ {id:'community',name:'邻里日常',subtitle:'让公共生活重新发生',point:[3.8,2,.2],color:'#6b815c'},
+ {id:'academy',name:'民宿书院',subtitle:'停留与文化相遇',point:[.2,2.2,3.5],color:'#527e78'},
+ {id:'craft',name:'细部工坊',subtitle:'材料与公共设施',point:[-3.2,2,2.7],color:'#8c6b73'},
 ]
 const DAY = '#dbe7df', NIGHT = '#273f48'
 
 function islandHeight(x, z) {
   return 0.8 + 0.23 * Math.sin(x * .6) * Math.cos(z * .7)
-    + 2.7 * Math.exp(-((x + 1.9) ** 2 / 5 + (z + 3) ** 2 / 5))
-    + 1.3 * Math.exp(-((x - 3) ** 2 / 5 + (z + 2.5) ** 2 / 4))
+    + 1.5 * Math.exp(-((x + 1.9) ** 2 / 5 + (z + 3) ** 2 / 5))
+    + .8 * Math.exp(-((x - 3) ** 2 / 5 + (z + 2.5) ** 2 / 4))
 }
 function groundGeometry() {
   const pts = [], cols = [], idx = [], rings = 19, segments = 90
@@ -43,7 +46,7 @@ function groundGeometry() {
 function buildWorld(scene) {
   const world = new THREE.Group(); scene.add(world)
   const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, flatShading: true, ...extra })
-  const materials = { stone: mat('#e6ddc9'), wood: mat('#9b7860'), roof: mat('#725f56'), pale: mat('#e4d5b7'), leaves: mat('#6a835c'), pink: mat('#c9a4a6'), dark: mat('#465c4b'), water: mat('#8bb9ac', {roughness:.22, metalness:.12}) }
+  const materials = { stone: mat('#e6ddc9'), wood: mat('#9b7860'), roof: mat('#a66c57'), pale: mat('#e4d5b7'), leaves: mat('#6a835c'), pink: mat('#c9a4a6'), dark: mat('#465c4b'), water: mat('#8bb9ac', {roughness:.22, metalness:.12}) }
   const box = (parent, size, pos, material, rotation = 0) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(...size), material); m.position.set(...pos); m.rotation.y = rotation; m.castShadow = true; m.receiveShadow = true; parent.add(m); return m
   }
@@ -59,12 +62,15 @@ function buildWorld(scene) {
   const ripples = []
   for (let i=0; i<5; i++) { const ring=new THREE.Mesh(new THREE.RingGeometry(7+i*.7, 7.035+i*.7, 100), rippleMat.clone()); ring.rotation.x=-Math.PI/2; ring.scale.y=.89; ring.position.y=-.065+i*.001; world.add(ring); ripples.push(ring) }
   const pathMat = mat('#d8ceb4')
-  function path(points, width=.22) {
-    const curve = new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,islandHeight(x,z)+.07,z)))
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve,60,width,5,false),pathMat); mesh.scale.y=.99; world.add(mesh)
+  function path(a,b,width=.27){
+    const positions=[],indices=[]
+    const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),nx=-dz/length*width,nz=dx/length*width
+    for(let i=0;i<=24;i++){const t=i/24,x=a[0]+dx*t,z=a[1]+dz*t;positions.push(x+nx,islandHeight(x+nx,z+nz)+.055,z+nz,x-nx,islandHeight(x-nx,z-nz)+.055,z-nz);if(i<24){const n=i*2;indices.push(n,n+2,n+1,n+1,n+2,n+3)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#e5d7b9',roughness:1,side:THREE.DoubleSide}));m.receiveShadow=true;world.add(m)
   }
-  path([[-4.2,1],[-3,2.2],[-1.3,2.4],[0,3.5],[1.2,3.6],[3,2.5],[4.3,.5],[3.8,-1.7],[1.5,-3.7],[-.3,-4],[-3,-2.7],[-4.2,1]], .18)
-  path([[-3,2.2],[-1.6,1.2],[.3,.6],[2.8,1.2]],.14)
+  walkingEdges.forEach(([a,b])=>path(walkingPoints[a],walkingPoints[b]))
+  const stationRings=[]
+  destinations.forEach((d,i)=>{const[x,z]=walkingPoints[i];const r=new THREE.Mesh(new THREE.RingGeometry(.28,.36,32),new THREE.MeshBasicMaterial({color:d.color,transparent:true,opacity:.75,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(x,islandHeight(x,z)+.07,z);world.add(r);stationRings.push(r)})
   // Old street: tiled-roof houses and a small archway.
   function house(x,z,w=1.15,d=.95,h=.8) {
     const g=new THREE.Group(); g.position.set(x,islandHeight(x,z),z); world.add(g)
@@ -76,14 +82,15 @@ function buildWorld(scene) {
   }
   house(-3.8,.1); house(-4.1,-1.25,.85,.85,.65); house(-2.6,-.8,.75,.7,.65)
   // Community: a rounded common table surrounded by warm, modest buildings.
-  house(.1,-3.75,1,.8,.75); house(1.35,-3.15,.8,.8,.64)
+  house(-.4,-3.85,1,.8,.75); house(2.5,-3.65,.8,.8,.64)
+  for(let i=0;i<3;i++){const x=.3+i*.75,z=-3.25,y=islandHeight(x,z);box(world,[.55,.4,.42],[x,y+.2,z],materials.wood);for(const k of[-1,1])cylinder(world,.025,.025,1,[x+k*.25,y+.5,z],materials.wood,6);for(let j=0;j<4;j++)box(world,[.16,.07,.6],[x-.24+j*.16,y+1,z],j%2?materials.pale:materials.roof)}
   const commonY=islandHeight(.2,-2.7)
   cylinder(world,.52,.52,.09,[.2,commonY+.2,-2.7],materials.wood)
   for(let i=0;i<4;i++) {const a=i*Math.PI/2;cylinder(world,.12,.12,.25,[.2+Math.cos(a)*.7,commonY+.12,-2.7+Math.sin(a)*.7],materials.pale)}
   // Garden: repeating sculptural arches, flower beds and a curved bench.
   const gardenY=islandHeight(3.7,.2)
   for(let i=0;i<3;i++) {
-    const arch=new THREE.Group(); arch.position.set(3.5+i*.4,gardenY,.3-i*.6); world.add(arch)
+    const arch=new THREE.Group(); arch.position.set(4.1+i*.4,gardenY,.3-i*.6); world.add(arch)
     box(arch,[.1,1.18,.1],[-.55,.59,0],materials.pale);box(arch,[.1,1.18,.1],[.55,.59,0],materials.pale)
     const arc=new THREE.Mesh(new THREE.TorusGeometry(.55,.05,6,24,Math.PI),materials.pale);arc.position.y=1.18;arch.add(arc)
   }
@@ -102,6 +109,14 @@ function buildWorld(scene) {
   const hull=new THREE.Mesh(new THREE.SphereGeometry(.5,4,3,0,Math.PI*2,0,Math.PI/2),materials.pale);hull.rotation.z=Math.PI;hull.scale.set(.55,.35,1.5);boat.add(hull)
   cylinder(boat,.018,.018,1.4,[0,.7,0],materials.wood,6)
   const sailGeo=new THREE.BufferGeometry();sailGeo.setAttribute('position',new THREE.Float32BufferAttribute([.03,.3,0,.03,1.35,0,.03,.32,.6],3));sailGeo.computeVertexNormals();boat.add(new THREE.Mesh(sailGeo,mat('#f5edd9',{side:THREE.DoubleSide})))
+  // A materials workshop completes the graduation-design circuit.
+  const wx=-3.2,wz=2.75,wy=islandHeight(wx,wz)
+  for(let row=0;row<4;row++)for(let col=0;col<4;col++)if((row+col)%3!==1)box(world,[.2,.13,.14],[wx-.3+col*.21,wy+.1+row*.15,wz-.3],materials.roof)
+  for(const x of[-3.7,-2.8])cylinder(world,.035,.035,1,[x,islandHeight(x,3)+.5,3],materials.wood,6)
+  for(let i=0;i<6;i++)box(world,[.08,.08,.9],[-3.7+i*.18,wy+1,3],materials.wood)
+  box(world,[.9,.12,.35],[-3.2,wy+.3,3.35],materials.pale)
+  // A small landing connects the visitor to the first chapter.
+  for(let i=0;i<7;i++)box(world,[.8,.08,.16],[-4.7,islandHeight(-4.5,2.8)-.1,2.8+i*.17],materials.wood)
   // Lighthouse and its warm beacon.
   const lx=-.7,lz=-.8,ly=islandHeight(lx,lz)
   cylinder(world,.22,.37,1.9,[lx,ly+.95,lz],materials.stone,10)
@@ -114,7 +129,7 @@ function buildWorld(scene) {
   let seed=27; const random=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}
   for(let i=0;i<100;i++) {
     const x=(random()-.5)*12,z=(random()-.5)*10
-    if((x*x/34+z*z/25)>.85||destinations.some(d=>Math.hypot(x-d.point[0],z-d.point[2])<1.5)||Math.hypot(x+.7,z+.8)<1|| (z>2&&x<2&&x>-3.2))continue
+    if(nearestPathPoint([x,z]).distance<.72||(x*x/34+z*z/25)>.85||destinations.some(d=>Math.hypot(x-d.point[0],z-d.point[2])<1.5)||Math.hypot(x+.7,z+.8)<1|| (z>2&&x<2&&x>-3.2))continue
     const y=islandHeight(x,z),s=.55+random()*.65
     cylinder(world,.04,.065,s*.65,[x,y+s*.28,z],materials.wood,5)
     const tree=new THREE.Mesh(new THREE.ConeGeometry(.4*s,1.3*s,6),i%5===0?materials.dark:materials.leaves);tree.position.set(x,y+s*.95,z);tree.castShadow=true;world.add(tree)
@@ -123,60 +138,81 @@ function buildWorld(scene) {
   for(let i=0;i<22;i++){const a=i*2.3;const x=Math.cos(a)*6.2,z=Math.sin(a)*5.3;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.2+random()*.25,0),i%2?materials.pale:materials.stone);rock.position.set(x,.23,z);rock.scale.y=.65;rock.rotation.set(random(),random(),random());world.add(rock)}
   const clouds=[]
   for(const [x,y,z] of [[-5,7,-6],[4,6,-4],[7,5,3]]){const c=new THREE.Group();c.position.set(x,y,z);for(let j=0;j<3;j++){const p=new THREE.Mesh(new THREE.SphereGeometry(.65,10,6),mat('#f3f1df',{transparent:true,opacity:.85}));p.scale.set(1.2,.45,.7);p.position.x=j*.6;c.add(p)}world.add(c);clouds.push(c)}
-  return {world, sea, ripples, boat, clouds, beacon, glowMat}
+  const traveller=new THREE.Group();world.add(traveller)
+  const coat=mat('#bd654a'),skin=mat('#e4c5a2'),trousers=mat('#465a4d'),hat=mat('#f4e6c8'),pack=mat('#6f8060')
+  const sphere=(r,pos,material)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),material);m.position.set(...pos);m.castShadow=true;traveller.add(m);return m}
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.27,4,8),coat);body.position.y=.64;body.castShadow=true;traveller.add(body)
+  sphere(.145,[0,.98,0],skin);cylinder(traveller,.16,.16,.08,[0,1.11,0],hat,12);box(traveller,[.3,.025,.22],[0,1.08,.09],hat)
+  box(traveller,[.2,.25,.13],[0,.65,-.16],pack)
+  const limbs=[]
+  for(const side of[-1,1]){const leg=new THREE.Group();leg.position.set(side*.075,.44,0);traveller.add(leg);cylinder(leg,.045,.05,.32,[0,-.16,0],trousers,8);box(leg,[.1,.06,.16],[0,-.33,.025],materials.dark);limbs.push(leg);const arm=new THREE.Group();arm.position.set(side*.16,.78,0);traveller.add(arm);cylinder(arm,.038,.04,.26,[0,-.13,0],coat,8);limbs.push(arm)}
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.23,24),new THREE.MeshBasicMaterial({color:'#485c42',transparent:true,opacity:.18,side:THREE.DoubleSide}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;traveller.add(shadow)
+  traveller.scale.setScalar(1.18)
+  return {world, sea, ripples, boat, clouds, beacon, glowMat, traveller, limbs, stationRings, terrain}
+
 }
 
-export default function IslandScene({ onSelect, activeId, night, command, labelsRef, onStatus }) {
-  const containerRef = useRef(null)
-  const state = useRef({onSelect,activeId,night,onStatus})
-  const api=useRef(null)
-  useEffect(()=>{state.current={onSelect,activeId,night,onStatus}},[onSelect,activeId,night,onStatus])
-  useEffect(()=>{if(api.current&&command){if(command.type==='reset')api.current.reset();else api.current.zoom(command.type==='in'?.82:1.22)}},[command])
-  useEffect(()=>{
-    const host=containerRef.current
-    let renderer, scene, controls, frame=0, observer, visible=true, disposed=false
-    const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
-    try {
-      renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25
-      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap
-      renderer.domElement.setAttribute('aria-hidden','true');host.appendChild(renderer.domElement)
-      scene=new THREE.Scene();scene.fog=new THREE.Fog(DAY,36,90)
-      const camera=new THREE.PerspectiveCamera(34,1,.1,200)
-      controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.enableZoom=false;controls.minPolarAngle=.4;controls.maxPolarAngle=1.32;controls.target.set(0,1,0);controls.rotateSpeed=.55;renderer.domElement.style.touchAction='pan-y'
-      const home=()=>{const mobile=host.clientWidth<760;camera.position.set(mobile?19:16,mobile?18:16,mobile?26:22);controls.target.set(0,1,0);controls.update()}
-      home();api.current={reset:home,zoom:(factor)=>{const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(factor);offset.setLength(THREE.MathUtils.clamp(offset.length(),15,48));camera.position.copy(controls.target).add(offset);controls.update()}}
-      const ambient=new THREE.HemisphereLight('#fff7e1','#5a776e',2.1);scene.add(ambient)
-      const sun=new THREE.DirectionalLight('#fff2d6',3.5);sun.position.set(-8,18,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});sun.shadow.bias=-.0005;scene.add(sun)
-      const world=buildWorld(scene)
-      const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),picking=[]
-      destinations.forEach(d=>{const pick=new THREE.Mesh(new THREE.SphereGeometry(.9,8,6),new THREE.MeshBasicMaterial({visible:false}));pick.position.set(d.point[0],islandHeight(d.point[0],d.point[2])+.7,d.point[2]);pick.userData.id=d.id;scene.add(pick);picking.push(pick)})
-      let start=null
-      const down=e=>{start=[e.clientX,e.clientY]}
-      const up=e=>{if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>7)return;const b=host.getBoundingClientRect();pointer.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(picking)[0];if(hit)state.current.onSelect(hit.object.userData.id)}
-      renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointerup',up)
-      const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-      observer=new ResizeObserver(resize);observer.observe(host);resize()
-      const projected=new THREE.Vector3(),dayColor=new THREE.Color(DAY),nightColor=new THREE.Color(NIGHT)
-      let blend=0
-      const render=time=>{
-        if(disposed)return
-        if(visible&&!document.hidden){
-          controls.update();blend=THREE.MathUtils.lerp(blend,state.current.night?1:0,.045)
-          scene.fog.color.copy(dayColor).lerp(nightColor,blend);world.sea.material.color.set('#8bb9ac').lerp(new THREE.Color('#355f6d'),blend)
-          ambient.intensity=2.1-blend*1.15;sun.intensity=3.5-blend*2.95;world.beacon.intensity=blend*12;world.glowMat.emissiveIntensity=.4+blend*2
-          if(!motion.matches){world.boat.position.y=.12+Math.sin(time*.0011)*.06;world.boat.rotation.z=Math.sin(time*.0009)*.04;world.clouds.forEach((c,i)=>{c.position.x+=Math.sin(time*.00012+i)*.0008});world.ripples.forEach((r,i)=>{const t=(time*.00006+i*.2)%1;r.scale.setScalar(1+t*.08);r.material.opacity=.18*(1-t)})}
-          destinations.forEach(d=>{const label=labelsRef.current[d.id];if(!label)return;projected.set(d.point[0],islandHeight(d.point[0],d.point[2])+d.point[1]*.57,d.point[2]).project(camera);const x=(projected.x*.5+.5)*host.clientWidth,y=(-projected.y*.5+.5)*host.clientHeight;label.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-100%)`;label.style.visibility=projected.z>1?'hidden':'visible'})
-          renderer.render(scene,camera)
-        }
-        frame=requestAnimationFrame(render)
-      }
-      frame=requestAnimationFrame(render);state.current.onStatus('ready')
-      const visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting});visibility.observe(host)
-      const contextLost=e=>{e.preventDefault();state.current.onStatus('error')};renderer.domElement.addEventListener('webglcontextlost',contextLost)
-      api.current.cleanup=()=>{visibility.disconnect();renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('webglcontextlost',contextLost)}
-    } catch(e){console.error('Island unavailable',e);state.current.onStatus('error')}
-    return()=>{disposed=true;cancelAnimationFrame(frame);observer?.disconnect();api.current?.cleanup?.();api.current=null;controls?.dispose();if(scene){const geo=new Set(),mat=new Set();scene.traverse(o=>{if(o.geometry)geo.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mat.add(m))});geo.forEach(g=>g.dispose());mat.forEach(m=>m.dispose())}renderer?.dispose();renderer?.domElement.remove()}
-  },[labelsRef])
-  return <div className="island-canvas" ref={containerRef} />
+export default function IslandScene({onSelect,activeId,night,command,labelsRef,onStatus,journey,onArrive,onWalking,onInspect,moveInput,avatarLabelRef,onManual}){
+ const containerRef=useRef(null),api=useRef(null),state=useRef({})
+ state.current={onSelect,activeId,night,onStatus,journey,onArrive,onWalking,onInspect,moveInput,onManual}
+ useEffect(()=>{if(api.current&&command){if(command.type==='reset')api.current.reset();else if(command.type==='locate')api.current.locate();else if(command.type==='home')api.current.home();else api.current.zoom(command.type==='in'?.82:1.22)}},[command])
+ useEffect(()=>{if(api.current&&journey)api.current.walkTo(journey.id)},[journey])
+ useEffect(()=>{
+  const host=containerRef.current
+  let renderer,scene,controls,frame=0,observer,visible=true,disposed=false
+  const motion=window.matchMedia('(prefers-reduced-motion: reduce)'),keys=new Set()
+  try{
+   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap
+   renderer.domElement.setAttribute('aria-hidden','true');host.appendChild(renderer.domElement)
+   scene=new THREE.Scene();scene.fog=new THREE.Fog(DAY,36,90)
+   const camera=new THREE.PerspectiveCamera(34,1,.1,200)
+   controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.enableZoom=false;controls.minPolarAngle=.4;controls.maxPolarAngle=1.3;controls.target.set(0,1,0);controls.rotateSpeed=.5;renderer.domElement.style.touchAction='pan-y'
+   const reset=()=>{const mobile=host.clientWidth<760;camera.position.set(mobile?16:14,mobile?18:16,mobile?22:19);controls.target.set(0,1,0);controls.update()};reset()
+   const ambient=new THREE.HemisphereLight('#fff7e1','#5a776e',2.1);scene.add(ambient)
+   const sun=new THREE.DirectionalLight('#fff2d6',3.5);sun.position.set(-8,18,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});sun.shadow.bias=-.0005;scene.add(sun)
+   const world=buildWorld(scene),person=world.traveller
+   const spawn=walkingPoints[6];person.position.set(spawn[0],islandHeight(...spawn)+.08,spawn[1])
+   let route=[],goal=null,lastNear=null,wasMoving=false,phase=0,previous=0
+   const notify=m=>{if(wasMoving!==m){wasMoving=m;state.current.onWalking?.(m)}}
+   const walkTo=id=>{const i=destinations.findIndex(d=>d.id===id);if(i<0)return;keys.clear();goal=id;route=walkingRoute([person.position.x,person.position.z],walkingPoints[i]);notify(true);if(route.length<2){state.current.onArrive?.(id);route=[];notify(false)}}
+   api.current={reset,walkTo,locate:()=>{const next=new THREE.Vector3(person.position.x*.25,1,person.position.z*.25),delta=next.clone().sub(controls.target);camera.position.add(delta);controls.target.copy(next)},home:()=>{route=[];goal=null;lastNear=null;keys.clear();person.position.set(spawn[0],islandHeight(...spawn)+.08,spawn[1]);notify(false);state.current.onArrive?.(null);reset()},zoom:factor=>{const offset=camera.position.clone().sub(controls.target).multiplyScalar(factor);offset.setLength(THREE.MathUtils.clamp(offset.length(),15,44));camera.position.copy(controls.target).add(offset)}}
+   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),picking=[]
+   destinations.forEach((d,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.85,8,6),new THREE.MeshBasicMaterial({visible:false}));m.position.set(d.point[0],islandHeight(d.point[0],d.point[2])+.7,d.point[2]);m.userData.id=d.id;scene.add(m);picking.push(m)})
+   let start=null
+   const down=e=>{start=[e.clientX,e.clientY];host.focus({preventScroll:true})}
+   const up=e=>{if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>7)return;const b=host.getBoundingClientRect();pointer.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(picking)[0];if(hit){state.current.onSelect?.(hit.object.userData.id);return}const land=raycaster.intersectObject(world.terrain)[0];if(land){state.current.onManual?.();route=walkingRoute([person.position.x,person.position.z],[land.point.x,land.point.z]);goal=null;notify(true)}}
+   const keydown=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();if(route.length||goal)state.current.onManual?.();keys.add(k);route=[];goal=null}else if(k==='e'&&lastNear){e.preventDefault();state.current.onInspect?.(lastNear)}}
+   const keyup=e=>keys.delete(e.key.toLowerCase()),blur=()=>keys.clear()
+   renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointerup',up);host.addEventListener('keydown',keydown);host.addEventListener('keyup',keyup);host.addEventListener('blur',blur)
+   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};observer=new ResizeObserver(resize);observer.observe(host);resize()
+   const projected=new THREE.Vector3(),dayColor=new THREE.Color(DAY),nightColor=new THREE.Color(NIGHT),forward=new THREE.Vector3(),right=new THREE.Vector3()
+   let blend=0
+   const render=time=>{
+    if(disposed)return
+    const dt=Math.min(.045,(time-previous)/1000||.016);previous=time
+    if(visible&&!document.hidden){
+     controls.update();blend=THREE.MathUtils.lerp(blend,state.current.night?1:0,.045);scene.fog.color.copy(dayColor).lerp(nightColor,blend);world.sea.material.color.set('#8bb9ac').lerp(new THREE.Color('#355f6d'),blend);ambient.intensity=2.1-blend*1.15;sun.intensity=3.5-blend*2.95;world.beacon.intensity=blend*12;world.glowMat.emissiveIntensity=.4+blend*2
+     let dx=0,dz=0,moving=false
+     const pad=state.current.moveInput||{},kx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+(pad.x||0),ky=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)+(pad.y||0)
+     if(kx||ky){if(route.length||goal)state.current.onManual?.();route=[];goal=null;camera.getWorldDirection(forward);forward.y=0;forward.normalize();right.set(-forward.z,0,forward.x);dx=forward.x*ky+right.x*kx;dz=forward.z*ky+right.z*kx;const n=Math.hypot(dx,dz);dx/=n;dz/=n;const target=[person.position.x+dx*dt*2.4,person.position.z+dz*dt*2.4],near=nearestPathPoint(target);if(near.distance>.62){const a=(target[0]-near.point[0])/near.distance,b=(target[1]-near.point[1])/near.distance;target[0]=near.point[0]+a*.62;target[1]=near.point[1]+b*.62}moving=Math.hypot(target[0]-person.position.x,target[1]-person.position.z)>.001;person.position.x=target[0];person.position.z=target[1]}
+     else if(route.length){const target=route[0],x=target[0]-person.position.x,z=target[1]-person.position.z,d=Math.hypot(x,z);if(d<.045){person.position.x=target[0];person.position.z=target[1];route.shift()}else{const step=Math.min(d,dt*(motion.matches?3.2:2.4));dx=x/d;dz=z/d;person.position.x+=dx*step;person.position.z+=dz*step;moving=true}if(!route.length&&goal){const id=goal;goal=null;lastNear=id;state.current.onArrive?.(id)}}
+     notify(moving||route.length>0);if(moving){phase+=dt*10;person.rotation.y=Math.atan2(dx,dz)}world.limbs.forEach((limb,i)=>{limb.rotation.x=moving&&!motion.matches?Math.sin(phase+(i<2?0:Math.PI))*((i%2)?-.35:.45):0})
+     person.position.y=islandHeight(person.position.x,person.position.z)+.08+(moving&&!motion.matches?Math.abs(Math.sin(phase))*.025:0)
+     let nearId=null;destinations.forEach((d,i)=>{if(Math.hypot(person.position.x-walkingPoints[i][0],person.position.z-walkingPoints[i][1])<.68)nearId=d.id;const ring=world.stationRings[i];ring.scale.setScalar(d.id===nearId?1.12:1);ring.material.opacity=d.id===state.current.activeId?.95:.65})
+     if(nearId!==lastNear&&!goal){lastNear=nearId;state.current.onArrive?.(nearId)}
+     if(!motion.matches){world.boat.position.y=.12+Math.sin(time*.0011)*.06;world.boat.rotation.z=Math.sin(time*.0009)*.04;world.clouds.forEach((c,i)=>{c.position.x+=Math.sin(time*.00012+i)*.0008});world.ripples.forEach((r,i)=>{const t=(time*.00006+i*.2)%1;r.scale.setScalar(1+t*.08);r.material.opacity=.18*(1-t)})}
+     destinations.forEach(d=>{const label=labelsRef.current[d.id];if(!label)return;projected.set(d.point[0],islandHeight(d.point[0],d.point[2])+d.point[1]*.57,d.point[2]).project(camera);label.style.transform=`translate3d(${(projected.x*.5+.5)*host.clientWidth}px,${(-projected.y*.5+.5)*host.clientHeight}px,0) translate(-50%,-100%)`;label.style.visibility=projected.z>1?'hidden':'visible'})
+     const tag=avatarLabelRef?.current;if(tag){projected.copy(person.position).add(new THREE.Vector3(0,1.5,0)).project(camera);tag.style.transform=`translate3d(${(projected.x*.5+.5)*host.clientWidth}px,${(-projected.y*.5+.5)*host.clientHeight}px,0) translate(-50%,-100%)`}
+     host.dataset.travellerX=person.position.x.toFixed(2);host.dataset.travellerZ=person.position.z.toFixed(2);host.dataset.moving=String(moving);renderer.render(scene,camera)
+    }
+    frame=requestAnimationFrame(render)
+   }
+   frame=requestAnimationFrame(render);state.current.onStatus?.('ready');if(state.current.journey)walkTo(state.current.journey.id)
+   const visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting});visibility.observe(host)
+   const contextLost=e=>{e.preventDefault();state.current.onStatus?.('error')};renderer.domElement.addEventListener('webglcontextlost',contextLost)
+   api.current.cleanup=()=>{visibility.disconnect();renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('webglcontextlost',contextLost);host.removeEventListener('keydown',keydown);host.removeEventListener('keyup',keyup);host.removeEventListener('blur',blur)}
+  }catch(e){console.error('Island unavailable',e);state.current.onStatus?.('error')}
+  return()=>{disposed=true;cancelAnimationFrame(frame);observer?.disconnect();api.current?.cleanup?.();api.current=null;controls?.dispose();if(scene){const geo=new Set(),mat=new Set();scene.traverse(o=>{if(o.geometry)geo.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mat.add(m))});geo.forEach(g=>g.dispose());mat.forEach(m=>m.dispose())}renderer?.dispose();renderer?.domElement.remove()}
+ },[labelsRef,avatarLabelRef])
+ return <div className="island-canvas" ref={containerRef} tabIndex={0} role="application" aria-label="小岛漫游：点击小径移动，方向键或WASD行走，靠近站点后按E阅读"/>
 }
