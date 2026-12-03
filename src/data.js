@@ -9,9 +9,8 @@ export const profile = {
     '我熱愛空間設計與自然景觀，關注人與場地、文化與情感之間的關係。擅長將場地研究、體驗邏輯和視覺表達轉化為具有識別度與使用價值的公共空間與景觀系統。',
   introEN:
     'I am passionate about spatial and landscape design, focusing on the relationship between people, place, culture, and emotion. My work translates site research, experiential logic, and visual expression into public spaces and landscape systems that are memorable, practical, and context-aware.',
-  email: '2429636288@qq.com',
-  phone: '15892020035',
-  wechat: 'ZzEven11_',
+  email: 'yiwenzhuang@ln.hk',
+  phone: '+86 15892020035',
   education: '香港嶺南大學 · 環境設計',
   educationEN: 'Xiamen University of Technology, Xiamen · Environmental Design',
 }

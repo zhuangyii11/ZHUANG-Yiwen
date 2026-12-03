@@ -7,7 +7,6 @@ export const destinations = [
   { id: 'deep-street', name: '邻里聚落', subtitle: '赤坎旧城更新', point: [0.2, 2.6, -3.4], color: '#637356' },
   { id: 'park', name: '感知花园', subtitle: '景观与人群研究', point: [3.8, 1.8, 0.2], color: '#886b8d' },
   { id: 'reading-room', name: '水岸庭院', subtitle: '城市休憩空间', point: [0.2, 1.7, 4.2], color: '#467c7a' },
-  { id: 'screening', name: '影像放映厅', subtitle: '六段空间影像', point: [-4.5, 1.8, 3.4], color: '#7c685b' },
 ]
 const DAY = '#dbe7df', NIGHT = '#273f48'
 
@@ -103,12 +102,6 @@ function buildWorld(scene) {
   const hull=new THREE.Mesh(new THREE.SphereGeometry(.5,4,3,0,Math.PI*2,0,Math.PI/2),materials.pale);hull.rotation.z=Math.PI;hull.scale.set(.55,.35,1.5);boat.add(hull)
   cylinder(boat,.018,.018,1.4,[0,.7,0],materials.wood,6)
   const sailGeo=new THREE.BufferGeometry();sailGeo.setAttribute('position',new THREE.Float32BufferAttribute([.03,.3,0,.03,1.35,0,.03,.32,.6],3));sailGeo.computeVertexNormals();boat.add(new THREE.Mesh(sailGeo,mat('#f5edd9',{side:THREE.DoubleSide})))
-  // A small outdoor cinema connects the island to the real portfolio films.
-  const cinemaY=islandHeight(-4.5,3.4)
-  box(world,[1.45,.1,1.1],[-4.5,cinemaY+.03,3.4],materials.wood)
-  box(world,[1.3,.86,.09],[-4.5,cinemaY+.8,3.1],materials.roof)
-  box(world,[1.1,.65,.025],[-4.5,cinemaY+.8,3.16],mat('#e1d8bf',{emissive:'#c8ab7a',emissiveIntensity:.15}))
-  for(const x of [-4.9,-4.1])box(world,[.35,.2,.3],[x,cinemaY+.18,3.8],materials.pale)
   // Lighthouse and its warm beacon.
   const lx=-.7,lz=-.8,ly=islandHeight(lx,lz)
   cylinder(world,.22,.37,1.9,[lx,ly+.95,lz],materials.stone,10)
