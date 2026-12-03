@@ -18,6 +18,6 @@ export const projectMedia={
 
 }
 export const objectStudies=[
- {src:'media/portfolio-image-1.jpg',title:'可变构筑物 · 夜景',description:'以构件的排列与展开，探索形态、光影和空间的变化。'},
- {src:'media/portfolio-image-2.jpg',title:'框景与路径 · 日景',description:'以方框、圆形与木质构件，组织观看和穿行的关系。'},
+ {src:'media/portfolio-image-1.jpg',title:'可变构筑物 · 夜景',description:'构件通过排列展开，形成不同的空间形态。可变结构回应使用，呈现光影的变化。'},
+ {src:'media/portfolio-image-2.jpg',title:'框景与路径 · 日景',description:'方框圆形组织框景，木质构件串联路径。构筑细节引导观看，连接行走与停留。'},
 ]
