@@ -176,10 +176,11 @@ function buildWorld(scene) {
 
 }
 
-export default function IslandScene({onSelect,activeId,night,command,labelsRef,onStatus,journey,onArrive,onWalking,onInspect,moveInput,avatarLabelRef,onManual,visited=[],paused=false}){
+export default function IslandScene({onSelect,activeId,night,command,labelsRef,onStatus,journey,onArrive,onWalking,onInspect,moveInput,avatarLabelRef,onManual,visited=[],paused=false,introducing=false,openingRun=0,onOpeningEnd}){
  const containerRef=useRef(null),api=useRef(null),state=useRef({})
- state.current={onSelect,activeId,night,onStatus,journey,onArrive,onWalking,onInspect,moveInput,onManual,visited,paused}
+ state.current={onSelect,activeId,night,onStatus,journey,onArrive,onWalking,onInspect,moveInput,onManual,visited,paused,introducing,onOpeningEnd}
  useEffect(()=>{if(api.current&&command){if(command.type==='reset')api.current.reset();else if(command.type==='locate')api.current.locate();else if(command.type==='home')api.current.home();else api.current.zoom(command.type==='in'?.82:1.22)}},[command])
+ useEffect(()=>{if(api.current){if(introducing)api.current.playOpening();else api.current.stopOpening()}},[introducing,openingRun])
  useEffect(()=>{if(api.current&&journey)api.current.walkTo(journey.id)},[journey])
  useEffect(()=>{
   const host=containerRef.current
@@ -196,12 +197,14 @@ export default function IslandScene({onSelect,activeId,night,command,labelsRef,o
    const sun=new THREE.DirectionalLight('#fff2d6',3.5);sun.position.set(-8,18,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});sun.shadow.bias=-.0005;scene.add(sun)
    const world=buildWorld(scene),person=world.traveller
    const spawn=walkingPoints[6];person.position.set(spawn[0],islandHeight(...spawn)+.08,spawn[1])
-   let route=[],goal=null,lastNear=null,wasMoving=false,phase=0,previous=0
+   let route=[],goal=null,lastNear=null,wasMoving=false,phase=0,previous=0,cinematicStart=null
    const clearGuides=()=>world.guides.forEach(g=>{g.visible=false})
    const showGuides=points=>{clearGuides();let total=0;const spans=points.slice(1).map((p,i)=>{const d=Math.hypot(p[0]-points[i][0],p[1]-points[i][1]);total+=d;return d});if(total<.2)return;world.guides.forEach((g,i)=>{let d=total*(i+.5)/world.guides.length;for(let j=0;j<spans.length;j++){if(d<=spans[j]){const t=d/spans[j],a=points[j],b=points[j+1],x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;g.position.set(x,islandHeight(x,z)+.1,z);g.visible=true;break}d-=spans[j]}})}
    const notify=m=>{if(wasMoving!==m){wasMoving=m;state.current.onWalking?.(m)}}
    const walkTo=id=>{const i=destinations.findIndex(d=>d.id===id);if(i<0)return;keys.clear();goal=id;route=walkingRoute([person.position.x,person.position.z],walkingPoints[i]);showGuides(route);notify(true);if(route.length<2){state.current.onArrive?.(id);route=[];notify(false)}}
-   api.current={reset,walkTo,locate:()=>{const next=new THREE.Vector3(person.position.x*.25,1,person.position.z*.25),delta=next.clone().sub(controls.target);camera.position.add(delta);controls.target.copy(next)},home:()=>{clearGuides();route=[];goal=null;lastNear=null;keys.clear();person.position.set(spawn[0],islandHeight(...spawn)+.08,spawn[1]);notify(false);state.current.onArrive?.(null);reset()},zoom:factor=>{const offset=camera.position.clone().sub(controls.target).multiplyScalar(factor);offset.setLength(THREE.MathUtils.clamp(offset.length(),15,44));camera.position.copy(controls.target).add(offset)}}
+   const playOpening=()=>{if(motion.matches){state.current.onOpeningEnd?.();return}cinematicStart=performance.now();controls.enabled=false}
+   const stopOpening=()=>{if(cinematicStart!==null){cinematicStart=null;controls.enabled=true;reset()}}
+   api.current={reset,walkTo,playOpening,stopOpening,locate:()=>{const next=new THREE.Vector3(person.position.x*.25,1,person.position.z*.25),delta=next.clone().sub(controls.target);camera.position.add(delta);controls.target.copy(next)},home:()=>{clearGuides();route=[];goal=null;lastNear=null;keys.clear();person.position.set(spawn[0],islandHeight(...spawn)+.08,spawn[1]);notify(false);state.current.onArrive?.(null);reset()},zoom:factor=>{const offset=camera.position.clone().sub(controls.target).multiplyScalar(factor);offset.setLength(THREE.MathUtils.clamp(offset.length(),15,44));camera.position.copy(controls.target).add(offset)}}
    const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),picking=[]
    destinations.forEach((d,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.85,8,6),new THREE.MeshBasicMaterial({visible:false}));m.position.set(d.point[0],islandHeight(d.point[0],d.point[2])+.7,d.point[2]);m.userData.id=d.id;scene.add(m);picking.push(m)})
    let start=null
@@ -217,6 +220,7 @@ export default function IslandScene({onSelect,activeId,night,command,labelsRef,o
     if(disposed)return
     const dt=Math.min(.045,(time-previous)/1000||.016);previous=time
     if(visible&&!document.hidden){
+     if(cinematicStart!==null){const t=Math.min(1,(time-cinematicStart)/5800),ease=t*t*(3-2*t),mobile=host.clientWidth<760,x=mobile?16:14,z=mobile?22:19,r=Math.hypot(x,z)*(1.24-.24*ease),angle=Math.atan2(x,z)+.42*(1-ease);camera.position.set(Math.sin(angle)*r,(mobile?18:16)+5*(1-ease),Math.cos(angle)*r);controls.target.set(0,.7+.3*ease,0);if(t>=1){cinematicStart=null;controls.enabled=true;reset();state.current.onOpeningEnd?.()}}
      controls.update();blend=THREE.MathUtils.lerp(blend,state.current.night?1:0,.045);scene.fog.color.copy(dayColor).lerp(nightColor,blend);world.sea.material.color.set('#8bb9ac').lerp(new THREE.Color('#355f6d'),blend);ambient.intensity=2.1-blend*1.15;sun.intensity=3.5-blend*2.95;world.beacon.intensity=blend*12;world.glowMat.emissiveIntensity=.4+blend*2;world.lanternMat.emissiveIntensity=.15+blend*2.5
      let dx=0,dz=0,moving=false
      const pad=state.current.moveInput||{},kx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+(pad.x||0),ky=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)+(pad.y||0)
@@ -233,7 +237,7 @@ export default function IslandScene({onSelect,activeId,night,command,labelsRef,o
     }
     frame=requestAnimationFrame(render)
    }
-   frame=requestAnimationFrame(render);state.current.onStatus?.('ready');if(state.current.journey)walkTo(state.current.journey.id)
+   frame=requestAnimationFrame(render);state.current.onStatus?.('ready');if(state.current.introducing)playOpening();if(state.current.journey)walkTo(state.current.journey.id)
    const visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting});visibility.observe(host)
    const contextLost=e=>{e.preventDefault();state.current.onStatus?.('error')};renderer.domElement.addEventListener('webglcontextlost',contextLost)
    api.current.cleanup=()=>{visibility.disconnect();renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('webglcontextlost',contextLost);host.removeEventListener('keydown',keydown);host.removeEventListener('keyup',keyup);host.removeEventListener('blur',blur)}
