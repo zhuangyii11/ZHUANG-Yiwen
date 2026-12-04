@@ -1,6 +1,6 @@
-export default function ReadingReturn({onReturn}){
- return <button className="reading-return" onClick={onReturn} aria-label="回到刚才，返回展开前的浏览位置" title="返回展开前的浏览位置">
+export default function ReadingReturn({onReturn,label='回到刚才',description='返回展开前的浏览位置'}){
+ return <button className="reading-return" onClick={onReturn} aria-label={`${label}，${description}`} title={description}>
   <span className="return-island" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><ellipse cx="40" cy="62" rx="28" ry="7" fill="#b6d1c8"/><path d="M13 49Q14 36 30 35L54 34Q68 37 67 49L58 59Q40 67 22 58Z" fill="#829b72"/><path d="M13 49Q35 59 67 49L58 59Q40 67 22 58Z" fill="#5a795a"/><path d="M21 47Q24 39 36 40L52 39Q61 40 61 45Q43 56 21 47Z" fill="#d4dfb9"/><path d="M26 48Q39 41 53 46" stroke="#faf3da" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 4"/><path d="M56 40V25" stroke="#7a6750" strokeWidth="2.5"/><path d="M56 14 46 32H66Z" fill="#5e805f"/><path d="M56 21 48 37H64Z" fill="#77996c"/><path d="m33 40-3 8m7-8 3 8" stroke="#3c5e50" strokeWidth="3" strokeLinecap="round"/><path d="M30 30Q34 27 38 30L40 39H29Z" fill="#b96c50"/><circle cx="34" cy="23" r="5" fill="#ddba94"/><path d="M27 20H41M30 19V17H37V19" stroke="#ab6049" strokeWidth="3" strokeLinecap="round"/><path d="m29 32-4 5m14-5 4 3" stroke="#b96c50" strokeWidth="3" strokeLinecap="round"/></svg></span>
-  <span className="return-caption">回到刚才</span>
+  <span className="return-caption">{label}</span>
  </button>
 }

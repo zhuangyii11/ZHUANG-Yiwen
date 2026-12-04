@@ -193,6 +193,7 @@
 .return-caption{background:#f8faeff5;border:1px solid #bdcbb1;border-radius:18px;padding:5px 11px;box-shadow:0 3px 12px #244b3517;font-size:.875rem;line-height:1.5;white-space:nowrap}
 .reading-return:hover .return-island,.reading-return:focus-visible .return-island{transform:translateY(-4px) rotate(-4deg);box-shadow:0 9px 24px #183e3440,inset 0 0 0 4px #f9fbefbd}
 .reading-return:active .return-island{transform:scale(.95)}
+.journey-home>footer{padding-bottom:130px}
 .project-dialog:has(.reading-return){padding-bottom:125px}.chapter-dialog:has(.reading-return) .chapter-body{padding-bottom:140px}.island-journal:has(.reading-return){padding-bottom:115px}
 @media(max-width:760px){.reading-return{right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));gap:3px}.return-island{width:62px;height:62px}.return-island svg{width:58px;height:58px}.return-caption{padding:4px 9px}.project-dialog:has(.reading-return){padding-bottom:115px}}
 @media(prefers-reduced-motion:reduce){.return-island{transition:none}.reading-return:hover .return-island,.reading-return:focus-visible .return-island{transform:none}}

@@ -56,18 +56,23 @@ export default function App(){
  const [visited,setVisited]=useState(()=>{try{return JSON.parse(localStorage.getItem('yiwen-island-stops')||'[]').filter(id=>journeyStops.some(s=>s.id===id))}catch{return[]}})
  const labelsRef=useRef({}),heroRef=useRef(null),avatarLabelRef=useRef(null),pendingOpen=useRef(null),closeRef=useRef(null),arriveRef=useRef(null),goRef=useRef(null),openRef=useRef(null)
  const readingOrigin=useRef(null),pendingReturn=useRef(null)
+ const [pageTrail,setPageTrail]=useState([])
+ const pagePoint=()=>({x:window.scrollX,y:window.scrollY,hash:location.hash,focus:document.activeElement})
+ const rememberPagePoint=(point=readingOrigin.current||pagePoint())=>setPageTrail(trail=>[...trail.slice(-23),point])
+ const rememberAnchor=e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const link=e.target.closest('a[href]');if(!link||link.target==='_blank'||link.hasAttribute('download'))return;const url=new URL(link.href,location.href);if(url.origin!==location.origin||url.pathname!==location.pathname||url.search!==location.search||!url.hash)return;const target=document.getElementById(decodeURIComponent(url.hash.slice(1)));if(target&&(url.hash!==location.hash||Math.abs(target.getBoundingClientRect().top-90)>8))rememberPagePoint()}
+ const returnPage=()=>{if(pageTrail.length){pendingReturn.current=pageTrail[pageTrail.length-1];window.history.replaceState(null,'',pendingReturn.current.hash||`${location.pathname}${location.search}`);setPageTrail(trail=>trail.slice(0,-1))}else{if(window.scrollY>150)rememberPagePoint();window.history.replaceState(null,'','#island');heroRef.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}
  const captureReadingOrigin=()=>{if(!readingOrigin.current){const hash=location.hash;readingOrigin.current={x:window.scrollX,y:window.scrollY,hash:/^#(?:project|chapter)\//.test(hash)?'#island':hash,focus:document.activeElement}}}
  const openJournal=()=>{captureReadingOrigin();setJournal(true)}
  const remember=id=>{if(id)setVisited(v=>v.includes(id)?v:[...v,id])}
  const openProject=id=>{captureReadingOrigin();finishOpening();setJournal(false);setSelected(id);setChapter(null);window.history.replaceState(null,'',`#project/${id}`)}
  const read=id=>{captureReadingOrigin();finishOpening();setJournal(false);remember(id);setChapter(id);setSelected(null);setPreview(id);window.history.replaceState(null,'',`#chapter/${id}`)}
- const go=id=>{readingOrigin.current=null;pendingReturn.current=null;finishOpening();setJournal(false);pendingOpen.current=id;setChapter(null);setSelected(null);setPreview(id);setWalking(true);setJourney({id,at:Date.now()});window.history.replaceState(null,'','#island');heroRef.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+ const go=id=>{if((readingOrigin.current?.y??window.scrollY)>150)rememberPagePoint();readingOrigin.current=null;pendingReturn.current=null;finishOpening();setJournal(false);pendingOpen.current=id;setChapter(null);setSelected(null);setPreview(id);setWalking(true);setJourney({id,at:Date.now()});window.history.replaceState(null,'','#island');heroRef.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
  goRef.current=go;openRef.current=read
  closeRef.current=()=>{pendingReturn.current=readingOrigin.current;readingOrigin.current=null;setSelected(null);setChapter(null);setJournal(false);window.history.replaceState(null,'',pendingReturn.current?.hash||`${location.pathname}${location.search}`)}
  arriveRef.current=id=>{setCurrent(id);if(id){remember(id);setPreview(id);if(pendingOpen.current===id){pendingOpen.current=null;read(id)}}}
  const stableClose=useRef(()=>closeRef.current()).current,stableArrive=useRef(id=>arriveRef.current(id)).current,stableGo=useRef(id=>goRef.current(id)).current,stableRead=useRef(id=>openRef.current(id)).current
  const ignoreVisit=useRef(()=>{}).current
- useEffect(()=>{if(selected||chapter||journal||!pendingReturn.current)return;const origin=pendingReturn.current;pendingReturn.current=null;const frame=requestAnimationFrame(()=>{if(origin.focus?.isConnected)origin.focus.focus({preventScroll:true});window.scrollTo({left:origin.x,top:origin.y,behavior:'instant'})});return()=>cancelAnimationFrame(frame)},[selected,chapter,journal])
+ useEffect(()=>{if(selected||chapter||journal||!pendingReturn.current)return;const origin=pendingReturn.current;pendingReturn.current=null;const frame=requestAnimationFrame(()=>{if(origin.focus?.isConnected)origin.focus.focus({preventScroll:true});window.scrollTo({left:origin.x,top:origin.y,behavior:'instant'})});return()=>cancelAnimationFrame(frame)},[selected,chapter,journal,pageTrail])
  useEffect(()=>{try{localStorage.setItem('yiwen-island-stops',JSON.stringify(visited))}catch{}},[visited])
  useEffect(()=>{const sync=()=>{const hash=decodeURIComponent(location.hash);if(hash.startsWith('#chapter/')){const id=hash.slice(9);if(journeyStops.some(s=>s.id===id)){captureReadingOrigin();setChapter(id);setPreview(id);setSelected(null);return}}if(hash.startsWith('#project/')){const id=hash.slice(9);if([...projects.map(p=>p.id),'model','image','objects'].includes(id)){captureReadingOrigin();setSelected(id);setChapter(null);return}}readingOrigin.current=null;setSelected(null);setChapter(null)};sync();window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync)},[])
  const act=type=>{if(type==='home'){pendingOpen.current=null;setCurrent(null);setWalking(false);setJourney(null)}setCommand({type,at:Date.now()})}
@@ -75,7 +80,7 @@ export default function App(){
  useEffect(()=>{if(status==='error')setIntroducing(false)},[status])
  const target=journeyStops.find(s=>s.id===journey?.id),near=journeyStops.find(s=>s.id===current),chosen=journeyStops.find(s=>s.id===preview)||journeyStops[0]
  const hold=(e,x,y)=>{e.currentTarget.setPointerCapture(e.pointerId);setMoveInput({x,y})},release=()=>setMoveInput({x:0,y:0})
- return <div className={`portfolio journey-home ${night?'is-night':''} ${introducing?'is-introducing':''}`}>
+ return <div className={`portfolio journey-home ${night?'is-night':''} ${introducing?'is-introducing':''}`} onClickCapture={rememberAnchor}>
  <a className="skip-link" href="#graduation">跳至街巷作品</a>
  <header className="site-header"><a className="wordmark" href="#island" aria-label="莊依文，回到小岛"><span className="brand-symbol" aria-hidden="true">Z</span><span>ZHUANG<span className="brand-dot">.</span><small>YIWEN / DESIGN ISLAND</small></span></a><nav aria-label="主导航"><a href="#island">登岛漫游</a><a href="#graduation">街巷作品</a><a href="#side-trails">支线作品</a></nav><a className="contact-link" href={`mailto:${profile.email}`}><Icon name="mail"/><span>联络岛主</span></a></header>
  <main>
@@ -93,6 +98,7 @@ export default function App(){
  <section className="island-keeper" id="about"><div><p className="eyebrow">THE ISLAND KEEPER</p><h2>莊依文</h2><p>{profile.intro}</p></div><div className="keeper-details"><span>空间设计 / 景观设计 / 方案策划</span><p>{highlights[1].value}</p><details><summary>沿途的实践与认可</summary><div>{notes.map(n=><p key={n.title}><time>{n.date}</time>{n.title}</p>)}</div></details><a href={`mailto:${profile.email}`}>{profile.email}</a><a href={`tel:${profile.phone.replaceAll(' ','')}`}>{profile.phone}</a></div></section>
  </main><footer><a className="footer-brand" href="#island">ZHUANG.</a><span>© 2026 莊依文 · 一座持续生长的设计岛屿</span><a href="#island">回到岛上</a></footer>
  {journal&&<IslandJournal visited={visited} onClose={()=>{readingOrigin.current=null;setJournal(false)}} onReturn={stableClose} onGo={stableGo}/>}
+ {!selected&&!chapter&&!journal&&<ReadingReturn onReturn={returnPage} label={pageTrail.length?'回到刚才':'回到小岛'} description={pageTrail.length?'返回上一次浏览位置':'返回小岛继续漫游'}/>}
  {selected&&<Dialog item={selected} onClose={stableClose} onProject={openProject} onVisited={ignoreVisit}/>} {chapter&&<JourneyPanel key={chapter} stopId={chapter} onClose={stableClose} onNext={stableGo} onNight={setNight}/>}
  </div>
 }
