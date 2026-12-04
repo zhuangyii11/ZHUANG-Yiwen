@@ -7,7 +7,7 @@ const page = (number, title, description) => ({
 })
 
 // Six short chapters from the original 2024 graduation design, 烟火巷陌.
-// film is a cover film; films contains the three additional street-life clips.
+// film is a cover film; films contains the two additional street-life clips.
 export const journeyStops = [
   {
     id: 'arrival',
@@ -87,14 +87,14 @@ export const journeyStops = [
     name: '民宿书院',
     kicker: 'STAYING WITH THE STREET',
     title: '让旧时的建筑，容纳新的日常。',
-    intro: '走近民宿、店铺与书院，观看老建筑的新日常。',
+    intro: '走近民宿、庭院与书院，观看老建筑的新日常。',
     description: '“古宿乡愁记忆里”结合民宿、书院、市集与廊架，让既有建筑获得新的使用方式。庭院、店铺与书院入口形成连续的停留场景，将居住、经营和文化体验重新织入街道生活。',
     points: [
       '寻味三里民宿：从建筑立面走向庭院，延续传统砖瓦的空间氛围。',
-      '沿街店铺：让经营活动、入口尺度和砖景墙共同构成街景。',
+      '民宿庭院：由街巷进入院落，让建筑与停留场景彼此联系。',
       '石井书院：以屋顶轮廓和入口界面组织靠近、进入与停留的体验。',
     ],
-    films: films.filter(film => ['clip-2', 'clip-4', 'clip-5'].includes(film.id)),
+    films: films.filter(film => ['clip-2', 'clip-5'].includes(film.id)),
     images: [
       page(95, '民宿与书院片区平面', '以片区布局连接建筑更新与街巷公共生活。'),
       page(98, '寻味三里民宿', '观察既有建筑肌理与民宿使用方式的结合。'),
@@ -127,6 +127,6 @@ export const islandMoments = {
  routes: {mark:'巷',keepsake:'一段街声',scene:'灯塔之下，三条小径通向街巷。循不同的线索，读一读街道的日常。',note:'三条主题路线，把文化线索变成步行体验。'},
  market: {mark:'灯',keepsake:'一盏街灯',scene:'早市散去，骑楼下腾出了位置。待灯笼亮起，再看街道如何热闹。',note:'拨动一天的时间，看看潮汐共享如何发生。'},
  community: {mark:'荫',keepsake:'一片树荫',scene:'树荫之下，有人停下坐坐说话。在平常的相遇里，感受邻里的温度。',note:'从公共设施到社区活动，让邻里生活重新连接。'},
- academy: {mark:'书',keepsake:'一页书香',scene:'走过店铺，在庭院里稍作停留。再到书院翻页，遇见建筑里的日常。',note:'沿着三段影像，观看建筑与街巷的衔接。'},
+ academy: {mark:'书',keepsake:'一页书香',scene:'走过店铺，在庭院里稍作停留。再到书院翻页，遇见建筑里的日常。',note:'沿着两段影像，观看建筑与街巷的衔接。'},
  craft: {mark:'砖',keepsake:'一枚红砖',scene:'走进工坊，看看砖瓦与木构小样。将一路的记忆，留在可用的细节。',note:'通过景墙、廊架与模块化座椅，阅读材料的变化。'},
 }

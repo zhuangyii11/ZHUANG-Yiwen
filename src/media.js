@@ -7,12 +7,12 @@ export const films = [
  {id:'clip-4',title:'沿街店铺与砖景墙',kind:'烟火巷陌',duration:'00:06',src:'media/clip-4.mp4',poster:'media/clip-4-poster.jpg',description:'从广生堂店铺转向街边景墙，观看文化元素如何进入日常街景。'},
  {id:'clip-5',title:'石井书院',kind:'烟火巷陌',duration:'00:06',src:'media/clip-5.mp4',poster:'media/clip-5-poster.jpg',description:'以靠近书院的镜头，呈现屋顶轮廓、入口尺度与街道立面的细节。'},
 ]
-export const coverFilms={anhai:films[1],park:films[3],'reading-room':films[0]}
+export const coverFilms={anhai:films[1],'deep-street':films[4],park:films[3],'reading-room':films[0]}
 export const projectCovers={'deep-street':'media/town-cover.jpg'}
 const plate=(page,title)=>({type:'image',src:`media/anhai-page-${String(page).padStart(3,'0')}.jpg`,title,page})
 export const projectMedia={
  anhai:[
-  ...films.filter(f=>['clip-2','clip-4','clip-5'].includes(f.id)).map(f=>({...f,type:'video'})),
+  ...films.filter(f=>['clip-2','clip-5'].includes(f.id)).map(f=>({...f,type:'video'})),
   ...[[52,'总平面图'],[73,'社区公共生活片区'],[85,'非遗体验片区'],[95,'民宿与书院片区'],[98,'寻味三里民宿'],[100,'民宿庭院'],[102,'石井书院'],[112,'街巷导向设计'],[124,'历史文化墙']].map(([p,t])=>plate(p,t)),
  ],
 

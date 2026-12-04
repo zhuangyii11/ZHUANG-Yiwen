@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { coverFilms, projectCovers, mediaURL } from './media'
 
-export function CoverVisual({projectId}) {
+export function CoverVisual({projectId,posterOnly=false}) {
  const player=useRef(null),film=coverFilms[projectId]
  useEffect(()=>{
   const video=player.current
@@ -13,7 +13,7 @@ export function CoverVisual({projectId}) {
   observer.observe(video);document.addEventListener('visibilitychange',update);motion.addEventListener('change',update)
   return()=>{observer.disconnect();document.removeEventListener('visibilitychange',update);motion.removeEventListener('change',update);video.pause()}
  },[projectId])
- if(film)return <video className="cover-video" ref={player} src={mediaURL(film.src)} poster={mediaURL(film.poster)} width="1280" height="720" controls muted loop playsInline preload="metadata" aria-label={`${film.title} · 作品封面动画`}/>
+ if(film&&!posterOnly)return <video className="cover-video" ref={player} src={mediaURL(film.src)} poster={mediaURL(film.poster)} width="1280" height="720" controls muted loop playsInline preload="metadata" aria-label={`${film.title} · 作品封面动画`}/>
  return <img className="cover-image" src={mediaURL(projectCovers[projectId])} alt="故里逢春 · 邻里公共空间效果图" loading="lazy"/>
 }
 
@@ -24,7 +24,7 @@ export function VideoPlayer({film}){
 }
 
 export function ProjectFilms({items}) {
- return <section className="project-film-section"><p className="eyebrow">STORIES ALONG THE STREET</p><h3>民宿、店铺与书院。</h3><p className="section-copy">三段镜头，记录街巷中不同的停留方式。</p><div className="inline-film-list">{items.map(f=><figure key={f.id}><VideoPlayer film={f}/><figcaption><h4>{f.title}</h4><p>{f.description}</p></figcaption></figure>)}</div></section>
+ return <section className="project-film-section"><p className="eyebrow">STORIES ALONG THE STREET</p><h3>民宿与书院。</h3><p className="section-copy">两段镜头，记录建筑与街巷中的停留方式。</p><div className="inline-film-list">{items.map(f=><figure key={f.id}><VideoPlayer film={f}/><figcaption><h4>{f.title}</h4><p>{f.description}</p></figcaption></figure>)}</div></section>
 }
 
 export function ImageSequence({items=[],title}) {
